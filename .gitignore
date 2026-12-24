@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.taste-skill/
+.work/
+.env*
+*.log
+*.local
+.DS_Store
+Thumbs.db
+test-results/
+playwright-report/

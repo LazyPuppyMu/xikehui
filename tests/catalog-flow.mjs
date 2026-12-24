@@ -1,0 +1,69 @@
+// Inject a tiny test catalog into an in-memory build. Never writes dist/ or src/data.
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { build } from 'vite'
+import { fixture } from './fixture.mjs'
+import { validateCatalog } from '../src/core/model.ts'
+import { launch, load } from './browser.mjs'
+
+const readCatalog = () => readFile(new URL('../src/data/catalog.json',import.meta.url),'utf8')
+const readSite = () => readFile(new URL('../dist/index.html',import.meta.url),'utf8')
+const original = await readCatalog()
+const delivery = await readSite()
+const data = fixture()
+data.courses.push({id:'b',name:'校验课程乙',group:'测试'})
+data.materials.push({...data.materials[0], id:'n', courseId:'b', title:'校验资料乙', category:'练习题', year:2025})
+data.questions.push({...data.questions[0],id:'r',courseId:'b',stem:'校验条目乙',source:'练习题',materialId:'n',topics:['标签乙']})
+validateCatalog(data)
+const result = await build({logLevel:'error',build:{write:false},plugins:[{
+  name:'test-in-memory-student-catalog', enforce:'pre',
+  transform(_code,id) {
+    if(id.endsWith('/src/data/catalog.json')) return {code:JSON.stringify(data),map:null}
+  },
+}]})
+const doc = [result].flat().flatMap(r=>r.output).find(e=>e.fileName === 'index.html')?.source
+assert.ok(doc && doc.includes('校验条目甲'), '测试数据未注入临时构建')
+const browser = await launch()
+const url='http://127.0.0.1:41881/'
+try {
+  const page = await browser.newPage({locale:'zh-CN',reducedMotion:'reduce'})
+  const errors = []
+  page.on('pageerror',e=>errors.push(e.message))
+  page.setDefaultTimeout(4000)
+  await page.route('**/*',r=>r.request().url()===url ? r.fulfill({contentType:'text/html; charset=utf-8',body:doc}) : r.abort())
+  const goto = route => load(page,route,url)
+  const main=page.locator('main')
+  const action = name => main.getByRole('button',{name,exact:true})
+  await goto('/library?q=课程甲')
+  await main.getByText('校验资料甲',{exact:true}).waitFor()
+  assert.equal(await main.getByText('校验资料乙',{exact:true}).count(),0)
+  assert.equal(await main.getByRole('link',{name:'查看资料'}).getAttribute('href'),'./files/test.pdf')
+  await goto('/practice?source=真题&q=标签甲')
+  await main.getByText('校验条目甲',{exact:true}).waitFor()
+  assert.equal(await main.getByText('校验条目乙',{exact:true}).count(),0)
+  await action('查看答案与解析').click()
+  await main.getByText('校验答案甲',{exact:true}).waitFor()
+  assert.equal(await main.getByRole('link',{name:/校验资料甲 第 2 页/}).getAttribute('href'),'./files/test.pdf#page=2')
+  await action('收藏').click()
+  await action('加入组卷').click()
+  await goto('/compose?mode=manual')
+  await main.getByText('校验条目甲',{exact:true}).waitFor()
+  await page.reload()
+  await action('移出备选').click()
+  await main.getByText('还没有挑选题目',{exact:true}).waitFor()
+  await goto('/vault?tab=favorites')
+  await main.getByText('校验条目甲',{exact:true}).waitFor()
+  await action('移出收藏').click()
+  await main.getByText('还没有收藏题目',{exact:true}).waitFor()
+  await goto('/knowledge')
+  await main.getByRole('link',{name:/标签甲/}).click()
+  await main.getByText('校验条目甲',{exact:true}).waitFor()
+  assert.equal(await main.getByText('校验条目乙',{exact:true}).count(),0)
+  await goto('/courses')
+  await main.getByText('校验视频甲',{exact:true}).waitFor()
+  assert.deepEqual(errors,[])
+  assert.equal(original,await readCatalog())
+  assert.equal(delivery,await readSite())
+  assert.equal(delivery.includes('校验条目甲'),false)
+  console.log('✓ 独立内存构建通过资料、来源页码、解析、收藏、手动组卷、考点和网课关联校验。交付文件未变。')
+} finally { await browser.close() }

@@ -1,0 +1,196 @@
+{
+  "version": "xkh-motion-1",
+  "units": "ms",
+  "label": "习课会",
+  "phrase": "今天复习哪一课？",
+  "intro": {
+    "desktop": 4800,
+    "mobile": 3000,
+    "returning": 460,
+    "skipMax": 160,
+    "phases": {
+      "sky": [
+        0,
+        420
+      ],
+      "ribbons": [
+        180,
+        1560
+      ],
+      "gather": [
+        1000,
+        1900
+      ],
+      "hold": [
+        1900,
+        2250
+      ],
+      "disperse": [
+        2250,
+        3300
+      ],
+      "wordmark": [
+        2950,
+        4000
+      ],
+      "ink": [
+        3440,
+        4100
+      ],
+      "paper": [
+        3100,
+        4350
+      ],
+      "nav": [
+        3640,
+        4180
+      ],
+      "search": [
+        3740,
+        4320
+      ],
+      "cue": [
+        4280,
+        4800
+      ]
+    },
+    "chapters": [
+      {
+        "at": 0,
+        "name": "天光"
+      },
+      {
+        "at": 850,
+        "name": "字带汇入"
+      },
+      {
+        "at": 2090,
+        "name": "短句成形"
+      },
+      {
+        "at": 2700,
+        "name": "墨点散开"
+      },
+      {
+        "at": 3540,
+        "name": "字标接续"
+      },
+      {
+        "at": 4100,
+        "name": "搜索落位"
+      },
+      {
+        "at": 4800,
+        "name": "日常状态"
+      }
+    ]
+  },
+  "ease": {
+    "enter": [
+      0.22,
+      1,
+      0.36,
+      1
+    ],
+    "modal": [
+      0.22,
+      0.8,
+      0.18,
+      1
+    ],
+    "flip": [
+      0.65,
+      0,
+      0.22,
+      1
+    ],
+    "out": [
+      0.4,
+      0,
+      1,
+      1
+    ]
+  },
+  "ambient": {
+    "cloudCycles": [
+      22000,
+      28000,
+      34000,
+      60000
+    ],
+    "sheets": [
+      {
+        "cycle": 12000,
+        "dy": -7,
+        "turn": 2,
+        "phase": 0.06
+      },
+      {
+        "cycle": 14000,
+        "dy": 8,
+        "turn": -2,
+        "phase": 0.35
+      },
+      {
+        "cycle": 15000,
+        "dy": -6,
+        "turn": 2,
+        "phase": 0.66
+      }
+    ],
+    "cue": 2400,
+    "cueY": 3,
+    "guide": 2800,
+    "caret": 1050,
+    "hint": {
+      "start": 1200,
+      "type": 105,
+      "hold": 1550,
+      "erase": 55,
+      "gap": 420,
+      "blur": 900
+    }
+  },
+  "ui": {
+    "press": 120,
+    "sort": 140,
+    "filter": 160,
+    "hover": 180,
+    "scope": 200,
+    "search": 250,
+    "glow": 280,
+    "arrow": 280,
+    "veil": 180,
+    "dialog": 220,
+    "drawer": 240,
+    "gridEnter": 180,
+    "expand": 350,
+    "close": 160,
+    "flip": 730,
+    "ripple": 540,
+    "route": 180
+  },
+  "tour": {
+    "scene": 4600,
+    "enter": 450,
+    "pointer": 630,
+    "press": 240,
+    "ripple": 540,
+    "caption": 340,
+    "switch": 270,
+    "settle": 420
+  },
+  "limits": {
+    "compactMax": 760,
+    "desktopDpr": 1.5,
+    "mobileDpr": 1.25,
+    "desktopDots": 1400,
+    "mobileDots": 560,
+    "ribbonLines": 16,
+    "mobileLines": 8,
+    "fpsFloor": 30,
+    "decorativePointerPx": 6,
+    "skipIntro": true,
+    "reduceDisablesAuto": true
+  }
+}

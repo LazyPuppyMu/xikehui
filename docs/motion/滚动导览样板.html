@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>习课会 · 滚动导览样板</title>
+<style>
+:root{--ink:#0f2347;--sub:#4b6287;--blue:#2563eb;--soft:#e8f1ff;--line:#d6e4fb;--bg1:#f5f9ff;--bg2:#e6f0ff}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(155deg,var(--bg1) 0%,var(--bg2) 52%,#fff 100%);min-height:100%;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,.stage:focus-visible,.nav:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.track{position:relative;width:100%}
+body.desktop .track{height:420svh}
+.sticky{width:100%;min-height:100svh;display:flex;flex-direction:column;padding:14px clamp(12px,3vw,32px) 18px}
+body.desktop .sticky{position:sticky;top:0;height:100svh;overflow:hidden}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding-bottom:10px;border-bottom:1px solid rgba(37,99,235,.12)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:-.01em}
+.badge{font-size:11px;font-weight:600;color:var(--blue);background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.ctrls{display:flex;flex-wrap:wrap;gap:6px}
+.btn{font-size:12px;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.86);border:1px solid var(--line);color:var(--ink);transition:background .15s,border-color .15s}
+.btn:hover{background:#fff;border-color:#93b7f8}
+.btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.main{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:center;padding-top:12px;min-height:0}
+body.desktop .main{grid-template-columns:minmax(0,1fr) 50% minmax(76px,6%);gap:clamp(14px,2.2vw,28px)}
+.copy{display:flex;flex-direction:column;gap:8px;min-width:0}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--blue)}
+.title{margin:0;font-weight:900;font-size:clamp(26px,3.6vw,48px);line-height:1.06;letter-spacing:-.04em;color:var(--ink)}
+.desc{margin:0;font-size:14px;color:var(--sub);max-width:30ch}
+.stage-wrap{display:flex;flex-direction:column;gap:8px;min-width:0;width:100%}
+.stage{position:relative;width:100%;aspect-ratio:4/3;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 36px rgba(15,35,71,.08);overflow:hidden;padding:14px 16px 40px;display:flex;flex-direction:column}
+.mock{flex:1;display:flex;flex-direction:column;gap:10px;pointer-events:none;user-select:none;min-height:0}
+.bar-wrap{position:absolute;left:0;right:0;bottom:0;background:rgba(248,251,255,.94);border-top:1px solid #e6eefb;padding:7px 14px 8px}
+.prog{position:absolute;left:0;top:-1px;height:2px;background:var(--blue);width:0}
+.cap{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav{display:flex;gap:6px;flex-wrap:wrap;order:-1;min-width:0}
+body.desktop .nav{order:0;flex-direction:column;flex-wrap:nowrap;justify-content:center;gap:12px;border-left:1.5px solid rgba(37,99,235,.22);padding-left:8px;height:66%}
+.step-btn{position:relative;font-size:12px;color:var(--sub);padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.75);border:1px solid var(--line);text-align:left;transition:color .15s,background .15s,border-color .15s}
+.step-btn[aria-current="step"]{color:#fff;background:var(--ink);border-color:var(--ink);font-weight:700}
+body.desktop .step-btn{background:none;border:0;border-radius:4px;padding:3px 2px;font-size:11px;line-height:1.25;white-space:nowrap}
+body.desktop .step-btn[aria-current="step"]{background:none;color:var(--ink)}
+body.desktop .step-btn[aria-current="step"]::before{content:"";position:absolute;left:-12px;top:50%;width:6px;height:6px;border-radius:50%;background:var(--blue);transform:translateY(-50%)}
+/* 舞台内几何占位与操作控件图形（非交互） */
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pill{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid #d5e2f7;background:#f7faff;color:#334e78;transition:all .22s}
+.pill.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(37,99,235,.25)}
+.box{border:1px solid #e1ebfa;border-radius:10px;padding:8px 10px;background:#fafcff;transition:all .24s}
+.box.hi{border-color:var(--blue);background:#f0f6ff;box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.box.dim{opacity:.35;transform:scale(.98)}
+.ln{height:7px;border-radius:4px;background:#d8e4f7}
+.ln.s{height:5px;background:#e6eefb}.ln.d{background:#9eb8e6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1}
+.split{display:grid;grid-template-columns:1fr 1.15fr;gap:8px;flex:1;min-height:0}
+.stat{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:9px;background:#f0f6ff;border:1px solid #cfe0fc;font-size:12px;font-weight:700;color:var(--ink);transition:background .25s}
+.stat.bump{background:#dbeafe;border-color:var(--blue)}
+.num{display:inline-block;min-width:18px;text-align:center;font-weight:800;color:var(--blue)}
+.mini-btn{font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid #bfd4f8;background:#fff;color:var(--ink);font-weight:600}
+.mini-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.panel{overflow:hidden;max-height:0;opacity:0;transition:max-height .32s,opacity .26s}
+.panel.open{max-height:180px;opacity:1}
+.ptr{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-2px 0 0 -2px;pointer-events:none;z-index:5;transition:transform .08s}
+.ptr::before{content:"";display:block;width:0;height:0;border-left:11px solid var(--ink);border-top:6px solid transparent;border-bottom:6px solid transparent;transform:rotate(-35deg);filter:drop-shadow(0 2px 3px rgba(15,35,71,.28))}
+.ptr.down{transform:scale(.82)}
+.rip{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2px solid var(--blue);pointer-events:none;z-index:4;opacity:0;transform:scale(.3)}
+.hidden{display:none!important}
+@media (max-width:420px){.stage{padding:10px 10px 38px}.title{font-size:24px}.step-btn{font-size:11px;padding:4px 7px}.btn{font-size:11px;padding:4px 8px}}
+</style>
+</head>
+<body>
+<main class="track" id="track">
+  <section class="sticky" aria-label="习课会五章滚动导览">
+    <header class="top">
+      <div class="brand"><span>习课会 · 滚动导览样板</span><span class="badge">独立演示</span></div>
+      <div class="ctrls">
+        <button class="btn" id="btnPlay" type="button">暂停</button>
+        <button class="btn" id="btnReplay" type="button">重播</button>
+        <button class="btn" id="btnReduce" type="button" aria-pressed="false">减少动画</button>
+      </div>
+    </header>
+    <div class="main">
+      <div class="copy">
+        <div class="kicker" id="kicker">01 / 05</div>
+        <h1 class="title" id="title">01 找课程</h1>
+        <p class="desc" id="desc"></p>
+      </div>
+      <div class="stage-wrap">
+        <div class="stage" id="stage" tabindex="0" role="region" aria-label="操作示意舞台，聚焦后按空格切换播放">
+          <div class="mock" id="mock" aria-hidden="true"></div>
+          <div class="rip" id="rip" aria-hidden="true"></div>
+          <div class="ptr" id="ptr" aria-hidden="true"></div>
+          <div class="bar-wrap"><div class="prog" id="prog"></div><div class="cap" id="cap"></div></div>
+        </div>
+      </div>
+      <nav class="nav" id="nav" tabindex="0" aria-label="导览章节，聚焦后可用方向键切换"></nav>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const DUR = 4600;
+  const CH = [
+    {
+      name: '01 找课程', desc: '按分类快速收窄课程范围，聚焦当前所需条目。',
+      caps: [[0,'进入课程目录，准备筛选分类'],[1350,'点选“专业”分类，过滤匹配卡片'],[2900,'锁定“必修”标签，高亮目标课程']],
+      keys: [[0,18,18,0],[1150,43,19,1],[2700,66,19,1],[4600,32,56,0]],
+      html: () => `<div class="row"><div class="ln d" style="width:42%"></div><div class="ln s" style="width:24%;margin-left:auto"></div></div>
+        <div class="row"><span class="pill" data-k="a">全部</span><span class="pill" data-k="b">通识</span><span class="pill" data-k="c">专业</span><span class="pill" data-k="d">必修</span></div>
+        <div class="grid2">
+          <div class="box" data-c="1"><div class="ln d" style="width:68%;margin-bottom:7px"></div><div class="ln s" style="width:90%;margin-bottom:5px"></div><div class="ln s" style="width:55%"></div></div>
+          <div class="box" data-c="2"><div class="ln d" style="width:58%;margin-bottom:7px"></div><div class="ln s" style="width:82%;margin-bottom:5px"></div><div class="ln s" style="width:48%"></div></div>
+          <div class="box" data-c="3"><div class="ln d" style="width:74%;margin-bottom:7px"></div><div class="ln s" style="width:86%;margin-bottom:5px"></div><div class="ln s" style="width:60%"></div></div>
+          <div class="box" data-c="4"><div class="ln d" style="width:62%;margin-bottom:7px"></div><div class="ln s" style="width:78%;margin-bottom:5px"></div><div class="ln s" style="width:44%"></div></div>
+        </div>`,
+      apply: (m, t) => {
+        const s1 = t >= 1200, s2 = t >= 2750;
+        m.querySelector('[data-k="a"]').classList.toggle('on', !s1);
+        m.querySelector('[data-k="c"]').classList.toggle('on', s1);
+        m.querySelector('[data-k="d"]').classList.toggle('on', s2);
+        m.querySelector('[data-c="1"]').classList.toggle('hi', s2);
+        m.querySelector('[data-c="2"]').classList.toggle('dim', s1);
+        m.querySelector('[data-c="3"]').classList.toggle('dim', s2);
+        m.querySelector('[data-c="4"]').classList.toggle('dim', s1);
+      }
+    },
+    {
+      name: '02 查资料', desc: '切换资料类型为真题并指定年份，定位对应清单。',
+      caps: [[0,'打开课程资料页，浏览全部资料'],[1350,'点选“真题”分类，筛选历年卷'],[2850,'点选“2025”，定位该年份真题列表']],
+      keys: [[0,16,20,0],[1150,33,17,1],[2700,22,34,1],[4600,48,55,0]],
+      html: () => `<div class="row"><span class="pill" data-t="0">讲义</span><span class="pill" data-t="1">真题</span><span class="pill" data-t="2">笔记</span></div>
+        <div class="row"><span class="pill" data-y="25">2025</span><span class="pill" data-y="24">2024</span><span class="pill" data-y="23">2023</span></div>
+        <div class="box" data-r="1"><div class="row"><span class="badge" data-tag="1">讲义</span><div class="ln d" style="width:52%"></div><div class="ln s" style="width:18%;margin-left:auto"></div></div></div>
+        <div class="box" data-r="2"><div class="row"><span class="badge" data-tag="2">笔记</span><div class="ln d" style="width:60%"></div><div class="ln s" style="width:16%;margin-left:auto"></div></div></div>
+        <div class="box" data-r="3"><div class="row"><span class="badge" data-tag="3">真题</span><div class="ln d" style="width:46%"></div><div class="ln s" style="width:20%;margin-left:auto"></div></div></div>`,
+      apply: (m, t) => {
+        const s1 = t >= 1200, s2 = t >= 2750;
+        m.querySelector('[data-t="0"]').classList.toggle('on', !s1);
+        m.querySelector('[data-t="1"]').classList.toggle('on', s1);
+        m.querySelector('[data-y="25"]').classList.toggle('on', s2);
+        m.querySelector('[data-tag="1"]').textContent = s2 ? '2025 真题' : (s1 ? '真题' : '讲义');
+        m.querySelector('[data-tag="2"]').textContent = s1 ? '2024 真题' : '笔记';
+        m.querySelector('[data-r="1"]').classList.toggle('hi', s2);
+        m.querySelector('[data-r="2"]').classList.toggle('dim', s2);
+        m.querySelector('[data-r="3"]').classList.toggle('dim', s1);
+      }
+    },
+    {
+      name: '03 组试卷', desc: '展开试卷结构微调单选题量，总题数与总分联动更新。',
+      caps: [[0,'查看当前试卷总计：20 题 · 100 分'],[1350,'点击“展开结构”，显示各题型题量'],[2850,'单选 5 题调至 6 题，总计更新为 21 题 · 102 分']],
+      keys: [[0,24,20,0],[1150,79,31,1],[2700,82,53,1],[4600,62,16,0]],
+      html: () => `<div class="stat" data-st><span>试卷总计</span><span data-tot>总计 20 题 · 100 分</span></div>
+        <div class="box"><div class="row" style="justify-content:space-between"><span style="font-size:12px;font-weight:700">试卷结构</span><span class="mini-btn" data-exp>展开结构</span></div></div>
+        <div class="panel" data-pan><div class="box" style="display:flex;flex-direction:column;gap:8px">
+          <div class="row" style="justify-content:space-between"><span style="font-size:12px">单选（每题 2 分）</span><div class="row"><span class="mini-btn">-</span><span class="num" data-n>5</span><span class="mini-btn" data-plus>+</span></div></div>
+          <div class="row" style="justify-content:space-between"><span style="font-size:12px;color:var(--sub)">填空（每题 4 分）</span><span style="font-size:12px;color:var(--sub)">5 题</span></div>
+          <div class="row" style="justify-content:space-between"><span style="font-size:12px;color:var(--sub)">简答（每题 7 分）</span><span style="font-size:12px;color:var(--sub)">10 题</span></div>
+        </div></div>`,
+      apply: (m, t) => {
+        const s1 = t >= 1200, s2 = t >= 2750;
+        m.querySelector('[data-exp]').textContent = s1 ? '收起结构' : '展开结构';
+        m.querySelector('[data-exp]').classList.toggle('on', s1 && !s2);
+        m.querySelector('[data-pan]').classList.toggle('open', s1);
+        m.querySelector('[data-plus]').classList.toggle('on', s2);
+        m.querySelector('[data-n]').textContent = s2 ? '6' : '5';
+        m.querySelector('[data-tot]').textContent = s2 ? '总计 21 题 · 102 分' : '总计 20 题 · 100 分';
+        m.querySelector('[data-st]').classList.toggle('bump', s2);
+      }
+    },
+    {
+      name: '04 速刷设置', desc: '将每组题量由 10 题改为 5 题，并切换为随机出题。',
+      caps: [[0,'默认设置：每组 10 题，顺序出题'],[1350,'将每组题量改为“5 题”，缩短单轮节奏'],[2850,'点选“随机”，题序重排就绪']],
+      keys: [[0,18,22,0],[1150,42,24,1],[2700,45,49,1],[4600,56,74,0]],
+      html: () => `<div class="box"><div class="row" style="justify-content:space-between;margin-bottom:6px"><span style="font-size:12px;font-weight:700">每组题量</span><span class="badge" data-g>10 题/组</span></div>
+          <div class="row"><span class="pill" data-q="10">10题</span><span class="pill" data-q="5">5题</span><span class="pill" data-q="20">20题</span></div></div>
+        <div class="box"><div class="row" style="justify-content:space-between;margin-bottom:6px"><span style="font-size:12px;font-weight:700">出题方式</span><span class="badge" data-m>顺序</span></div>
+          <div class="row"><span class="pill" data-o="seq">顺序</span><span class="pill" data-o="rnd">随机</span></div></div>
+        <div class="box" data-ord><div class="row"><span class="badge" data-s1>#1</span><div class="ln d" style="width:36%"></div><span class="badge" data-s2>#2</span><div class="ln s" style="width:28%"></div></div></div>`,
+      apply: (m, t) => {
+        const s1 = t >= 1200, s2 = t >= 2750;
+        m.querySelector('[data-q="10"]').classList.toggle('on', !s1);
+        m.querySelector('[data-q="5"]').classList.toggle('on', s1);
+        m.querySelector('[data-g]').textContent = s1 ? '5 题/组' : '10 题/组';
+        m.querySelector('[data-o="seq"]').classList.toggle('on', !s2);
+        m.querySelector('[data-o="rnd"]').classList.toggle('on', s2);
+        m.querySelector('[data-m]').textContent = s2 ? '随机' : '顺序';
+        m.querySelector('[data-s1]').textContent = s2 ? '#3' : '#1';
+        m.querySelector('[data-s2]').textContent = s2 ? '#1' : '#2';
+        m.querySelector('[data-ord]').classList.toggle('hi', s2);
+      }
+    },
+    {
+      name: '05 刷考点', desc: '选中目标考点，打开右侧关联题入口查看对应题组。',
+      caps: [[0,'浏览考点清单，选择待巩固条目'],[1350,'选中考点条目，右侧加载考点摘要'],[2850,'点击“关联题入口”，展开关联题列表']],
+      keys: [[0,18,22,0],[1150,24,47,1],[2700,72,49,1],[4600,72,74,0]],
+      html: () => `<div class="split">
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <div class="box" data-p="1"><div class="ln d" style="width:76%;margin-bottom:5px"></div><div class="ln s" style="width:52%"></div></div>
+            <div class="box" data-p="2"><div class="ln d" style="width:84%;margin-bottom:5px"></div><div class="ln s" style="width:60%"></div></div>
+            <div class="box" data-p="3"><div class="ln d" style="width:66%;margin-bottom:5px"></div><div class="ln s" style="width:45%"></div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <div class="box" data-dt><div class="ln d" style="width:58%;margin-bottom:6px"></div><div class="ln s" style="width:92%;margin-bottom:5px"></div><div class="ln s" style="width:74%;margin-bottom:8px"></div>
+              <span class="mini-btn" data-go>关联题入口</span></div>
+            <div class="panel" data-rel><div class="box hi" style="display:flex;flex-direction:column;gap:6px">
+              <div class="row" style="justify-content:space-between"><span style="font-size:11px;font-weight:700;color:var(--blue)">关联题组</span><span class="badge">3 题</span></div>
+              <div class="ln d" style="width:88%"></div><div class="ln s" style="width:72%"></div>
+            </div></div>
+          </div>
+        </div>`,
+      apply: (m, t) => {
+        const s1 = t >= 1200, s2 = t >= 2750;
+        m.querySelector('[data-p="1"]').classList.toggle('hi', !s1);
+        m.querySelector('[data-p="2"]').classList.toggle('hi', s1);
+        m.querySelector('[data-dt]').classList.toggle('hi', s1 && !s2);
+        m.querySelector('[data-go]').classList.toggle('on', s2);
+        m.querySelector('[data-rel]').classList.toggle('open', s2);
+      }
+    }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const track = $('track'), nav = $('nav'), stage = $('stage'), mock = $('mock');
+  const kicker = $('kicker'), title = $('title'), desc = $('desc');
+  const prog = $('prog'), cap = $('cap'), ptr = $('ptr'), rip = $('rip');
+  const btnPlay = $('btnPlay'), btnReplay = $('btnReplay'), btnReduce = $('btnReduce');
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  let cur = 0, elapsed = 0, playing = true, manualReduce = false, lastTs = 0, lock = null;
+
+  nav.innerHTML = CH.map((c, i) => `<button class="step-btn" type="button" data-i="${i}">${c.name}</button>`).join('');
+  const navBtns = [...nav.querySelectorAll('.step-btn')];
+
+  const isReduced = () => mq.matches || manualReduce;
+  const syncMode = () => {
+    const desk = innerWidth >= 1024 && innerHeight >= 640 && !isReduced();
+    document.body.classList.toggle('desktop', desk);
+    btnReduce.setAttribute('aria-pressed', String(isReduced()));
+    btnReduce.textContent = isReduced() ? '恢复动画' : '减少动画';
+    if (isReduced()) { playing = false; elapsed = DUR; }
+    syncPlayBtn(); render();
+  };
+  const syncPlayBtn = () => {
+    btnPlay.disabled = isReduced();
+    btnPlay.textContent = playing && elapsed < DUR ? '暂停' : '继续';
+  };
+  const setChapter = (idx, reset = true) => {
+    if (idx === cur && !reset) return;
+    cur = Math.max(0, Math.min(CH.length - 1, idx));
+    const c = CH[cur];
+    kicker.textContent = `0${cur + 1} / 05`;
+    title.textContent = c.name; desc.textContent = c.desc;
+    mock.innerHTML = c.html();
+    navBtns.forEach((b, i) => b.setAttribute('aria-current', i === cur ? 'step' : 'false'));
+    elapsed = isReduced() ? DUR : 0;
+    playing = !isReduced();
+    lastTs = performance.now();
+    syncPlayBtn(); render();
+  };
+  const render = () => {
+    const c = CH[cur], t = isReduced() ? DUR : elapsed;
+    prog.style.width = `${(t / DUR) * 100}%`;
+    let txt = c.caps[0][1];
+    for (const [at, s] of c.caps) if (t >= at) txt = s;
+    cap.textContent = txt;
+    c.apply(mock, t);
+    if (isReduced()) { ptr.classList.add('hidden'); rip.style.opacity = '0'; return; }
+    ptr.classList.remove('hidden');
+    const ks = c.keys; let k0 = ks[0], k1 = ks[ks.length - 1];
+    for (let i = 0; i < ks.length - 1; i++) if (t >= ks[i][0] && t <= ks[i + 1][0]) { k0 = ks[i]; k1 = ks[i + 1]; break; }
+    const span = Math.max(1, k1[0] - k0[0]), p = Math.min(1, Math.max(0, (t - k0[0]) / span));
+    const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    const x = k0[1] + (k1[1] - k0[1]) * e, y = k0[2] + (k1[2] - k0[2]) * e;
+    ptr.style.left = `${x}%`; ptr.style.top = `${y}%`;
+    let down = false, ro = 0, rs = .3, rx = x, ry = y;
+    for (const k of ks) if (k[3] && t >= k[0] && t < k[0] + 420) {
+      const d = (t - k[0]) / 420; down = d < .36; ro = 1 - d; rs = .35 + d * 1.15; rx = k[1]; ry = k[2]; break;
+    }
+    ptr.classList.toggle('down', down);
+    rip.style.left = `${rx}%`; rip.style.top = `${ry}%`; rip.style.opacity = ro.toFixed(2); rip.style.transform = `scale(${rs.toFixed(2)})`;
+  };
+  const goChapter = idx => {
+    const target = Math.max(0, Math.min(CH.length - 1, idx));
+    if (document.body.classList.contains('desktop')) {
+      const max = Math.max(1, track.offsetHeight - innerHeight);
+      const frac = target === 0 ? 0 : target === CH.length - 1 ? 1 : (target + .35) / CH.length;
+      const top = track.offsetTop + max * frac;
+      lock = { idx: target, until: performance.now() + 900 };
+      setChapter(target, true);
+      scrollTo({ top, behavior: 'smooth' });
+    } else setChapter(target, true);
+  };
+  const onScroll = () => {
+    if (!document.body.classList.contains('desktop')) return;
+    const max = Math.max(1, track.offsetHeight - innerHeight);
+    const p = Math.max(0, Math.min(.9999, -track.getBoundingClientRect().top / max));
+    const idx = Math.min(CH.length - 1, Math.floor(p * CH.length));
+    if (lock) {
+      if (idx === lock.idx || performance.now() > lock.until) lock = null;
+      else return;
+    }
+    if (idx !== cur) setChapter(idx, true);
+  };
+  const tick = ts => {
+    if (playing && !document.hidden && !isReduced()) {
+      if (!lastTs) lastTs = ts;
+      elapsed = Math.min(DUR, elapsed + (ts - lastTs));
+      lastTs = ts;
+      if (elapsed >= DUR) { playing = false; syncPlayBtn(); }
+      render();
+    } else lastTs = 0;
+    requestAnimationFrame(tick);
+  };
+
+  nav.addEventListener('click', e => { const b = e.target.closest('.step-btn'); if (b) goChapter(+b.dataset.i); });
+  nav.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); goChapter(cur + 1); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); goChapter(cur - 1); }
+  });
+  stage.addEventListener('keydown', e => {
+    if (document.activeElement !== stage || (e.code !== 'Space' && e.key !== ' ') || isReduced()) return;
+    e.preventDefault();
+    if (elapsed >= DUR) { elapsed = 0; playing = true; } else playing = !playing;
+    lastTs = performance.now(); syncPlayBtn(); render();
+  });
+  btnPlay.addEventListener('click', () => {
+    if (isReduced()) return;
+    if (elapsed >= DUR) { elapsed = 0; playing = true; } else playing = !playing;
+    lastTs = performance.now(); syncPlayBtn(); render();
+  });
+  btnReplay.addEventListener('click', () => { if (!isReduced()) { elapsed = 0; playing = true; lastTs = performance.now(); syncPlayBtn(); render(); } });
+  btnReduce.addEventListener('click', () => { manualReduce = !manualReduce; syncMode(); });
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', syncMode);
+  mq.addEventListener('change', syncMode);
+  document.addEventListener('visibilitychange', () => { lastTs = 0; });
+
+  setChapter(0, true); syncMode(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

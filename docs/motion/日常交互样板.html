@@ -1,0 +1,3463 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-motion="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>习课会 · 日常交互样板</title>
+  <style>
+    :root {
+      /* Palette aligned with xikehui chrome.css & home.css */
+      --bg: #f6f9fd;
+      --surface: #ffffff;
+      --soft: #f5f9fd;
+      --soft-hover: #edf4fc;
+      --line: #e2eaf3;
+      --line-strong: #c8daee;
+      --ink: #101d34;
+      --ink-2: #243b5a;
+      --muted: #5f7188;
+      --blue: #316497;
+      --blue-deep: #10243e;
+      --blue-active-bg: #e3f0fe;
+      --blue-active-ink: #1c5086;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --radius-pill: 999px;
+
+      /* Motion curves from docs/motion/motion-spec.json */
+      --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-modal: cubic-bezier(0.22, 0.8, 0.18, 1);
+      --ease-out: cubic-bezier(0.4, 0, 1, 1);
+
+      /* Motion timings (ms) from motion-spec.json */
+      --rate-mul: 1;
+      --d-press: calc(120ms * var(--rate-mul));
+      --d-sort: calc(140ms * var(--rate-mul));
+      --d-filter: calc(160ms * var(--rate-mul));
+      --d-hover: calc(180ms * var(--rate-mul));
+      --d-scope: calc(200ms * var(--rate-mul));
+      --d-search: calc(250ms * var(--rate-mul));
+      --d-glow: calc(280ms * var(--rate-mul));
+      --d-arrow: calc(280ms * var(--rate-mul));
+      --d-veil: calc(180ms * var(--rate-mul));
+      --d-dialog: calc(220ms * var(--rate-mul));
+      --d-drawer: calc(240ms * var(--rate-mul));
+      --d-expand: calc(350ms * var(--rate-mul));
+      --d-struct: calc(260ms * var(--rate-mul));
+      --d-close: calc(160ms * var(--rate-mul));
+      --d-caret: calc(1050ms * var(--rate-mul));
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      background: var(--bg);
+      color: var(--ink);
+      overflow-x: clip;
+    }
+
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    /* ================= Page Shell ================= */
+
+    .page-shell {
+      width: min(1240px, 100%);
+      margin: 0 auto;
+      padding: 12px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ================= 0. Top Review Bar ================= */
+
+    .review-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      flex-wrap: wrap;
+      padding: 6px 12px 6px 14px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .review-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .review-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .review-note {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background: var(--soft);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    .review-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .rate-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      background: var(--soft);
+      border: 1px solid var(--line);
+    }
+
+    .rate-btn {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      transition:
+        background-color var(--d-filter) var(--ease-enter),
+        color var(--d-filter) var(--ease-enter),
+        transform var(--d-press) var(--ease-out);
+    }
+
+    .rate-btn:hover {
+      color: var(--ink);
+    }
+
+    .rate-btn:active {
+      transform: scale(0.97);
+    }
+
+    .rate-btn.is-active {
+      background: var(--surface);
+      color: var(--blue);
+      box-shadow: 0 1px 4px rgba(16, 29, 52, 0.08);
+    }
+
+    .sys-reduce-tag {
+      display: none;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--blue-active-ink);
+      background: var(--blue-active-bg);
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .sys-reduce-tag.is-visible {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* ================= 1. Sky-to-White Rounded Glass Header ================= */
+
+    .site-header {
+      position: relative;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 16px;
+      background:
+        radial-gradient(56% 120% at 14% 0%, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 70%),
+        radial-gradient(52% 110% at 86% 10%, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 72%),
+        linear-gradient(
+          180deg,
+          #75b3eb 0%,
+          #a0cef6 34%,
+          #d7ebfd 70%,
+          rgba(255, 255, 255, 0.96) 100%
+        );
+      border: 1px solid rgba(114, 173, 230, 0.36);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        0 10px 26px rgba(49, 100, 151, 0.08);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+    }
+
+    .brand-block {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 4px 10px 4px 6px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.54);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      flex-shrink: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(49, 100, 151, 0.14);
+      color: var(--blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .brand-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #3e5b7d;
+    }
+
+    /* Glass Search Bar */
+    .search-form {
+      width: min(620px, 100%);
+      justify-self: center;
+      height: 50px;
+      padding: 5px 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(16px) saturate(145%);
+      -webkit-backdrop-filter: blur(16px) saturate(145%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow:
+        0 10px 26px rgba(31, 80, 136, 0.11),
+        0 2px 6px rgba(31, 80, 136, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.98);
+      transition:
+        background-color var(--d-search) var(--ease-enter),
+        border-color var(--d-search) var(--ease-enter),
+        box-shadow var(--d-glow) var(--ease-enter);
+    }
+
+    .search-form:focus-within {
+      background: rgba(255, 255, 255, 0.98);
+      border-color: rgba(104, 168, 229, 0.82);
+      box-shadow:
+        0 12px 30px rgba(31, 80, 136, 0.16),
+        0 0 0 3px rgba(49, 100, 151, 0.18);
+    }
+
+    .search-form.is-confirmed {
+      border-color: var(--blue);
+      box-shadow:
+        0 12px 30px rgba(49, 100, 151, 0.18),
+        0 0 0 3px rgba(49, 100, 151, 0.24);
+    }
+
+    .scope-group {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+    }
+
+    .scope-thumb {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 0;
+      border-radius: var(--radius-pill);
+      background: var(--blue-active-bg);
+      pointer-events: none;
+      transition:
+        transform var(--d-scope) var(--ease-enter),
+        width var(--d-scope) var(--ease-enter);
+      will-change: transform, width;
+    }
+
+    .scope-thumb.no-transition {
+      transition: none;
+    }
+
+    .scope-btn {
+      position: relative;
+      z-index: 1;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #546c88;
+      white-space: nowrap;
+      transition: color var(--d-scope) var(--ease-enter);
+    }
+
+    .scope-btn:hover {
+      color: var(--blue-active-ink);
+    }
+
+    .scope-btn.is-active {
+      color: var(--blue-active-ink);
+      font-weight: 600;
+    }
+
+    .search-sep {
+      width: 1px;
+      height: 20px;
+      background: rgba(49, 100, 151, 0.18);
+      flex-shrink: 0;
+    }
+
+    .search-input-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      padding: 0 6px;
+      border: 0;
+      background: transparent;
+      font-size: 14.5px;
+      color: var(--ink);
+      border-radius: 6px;
+      min-width: 0;
+    }
+
+    .search-input:focus-visible {
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: #6b819b;
+    }
+
+    .search-input::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    /* Decorative idle typing hint overlay (never modifies input.value) */
+    .search-hint-overlay {
+      position: absolute;
+      inset: 0 6px;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+      white-space: nowrap;
+      color: #6b819b;
+      font-size: 14.5px;
+      opacity: 1;
+      transition: opacity var(--d-close) var(--ease-out);
+    }
+
+    .search-hint-overlay.is-hidden {
+      opacity: 0;
+    }
+
+    .hint-caret {
+      display: inline-block;
+      width: 1.5px;
+      height: 15px;
+      margin-left: 2px;
+      background: var(--blue);
+      border-radius: 1px;
+      opacity: 0.75;
+      animation: caret-blink var(--d-caret) steps(1, end) infinite;
+    }
+
+    .search-hint-overlay.is-hidden .hint-caret {
+      animation: none;
+      opacity: 0;
+    }
+
+    @keyframes caret-blink {
+      0%, 49% { opacity: 0.78; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .search-clear-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      flex-shrink: 0;
+      transition:
+        background-color var(--d-hover) var(--ease-enter),
+        color var(--d-hover) var(--ease-enter),
+        transform var(--d-press) var(--ease-out);
+    }
+
+    .search-clear-btn[hidden] {
+      display: none;
+    }
+
+    .search-clear-btn:hover {
+      background: var(--soft-hover);
+      color: var(--ink);
+    }
+
+    .search-clear-btn:active {
+      transform: scale(0.94);
+    }
+
+    .search-submit {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--blue-deep);
+      color: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 5px 14px rgba(16, 36, 62, 0.22);
+      transition:
+        background-color var(--d-hover) var(--ease-enter),
+        transform var(--d-press) var(--ease-out),
+        box-shadow var(--d-hover) var(--ease-enter);
+    }
+
+    .search-submit:hover {
+      background: #1a3b64;
+      box-shadow: 0 7px 16px rgba(16, 36, 62, 0.26);
+    }
+
+    .search-submit:active {
+      transform: scale(0.97);
+    }
+
+    .submit-arrow {
+      position: absolute;
+      transition:
+        transform var(--d-arrow) var(--ease-enter),
+        opacity var(--d-arrow) var(--ease-enter);
+    }
+
+    .submit-arrow-out {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    .submit-arrow-in {
+      transform: translateX(-12px);
+      opacity: 0;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .search-submit:hover .submit-arrow-out {
+        transform: translateX(7px);
+        opacity: 0;
+      }
+
+      .search-submit:hover .submit-arrow-in {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .help-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(49, 100, 151, 0.2);
+      color: var(--ink-2);
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(31, 80, 136, 0.06);
+      transition:
+        background-color var(--d-hover) var(--ease-enter),
+        border-color var(--d-hover) var(--ease-enter),
+        color var(--d-hover) var(--ease-enter),
+        transform var(--d-press) var(--ease-out);
+    }
+
+    .help-trigger:hover {
+      background: #ffffff;
+      border-color: rgba(49, 100, 151, 0.38);
+      color: var(--blue);
+    }
+
+    .help-trigger:hover svg {
+      transform: translateY(-1px);
+    }
+
+    .help-trigger svg {
+      transition: transform var(--d-hover) var(--ease-enter);
+    }
+
+    .help-trigger:active {
+      transform: scale(0.97);
+    }
+
+    /* ================= 2. Main Learning Stage ================= */
+
+    .main-stage {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 6px 24px rgba(25, 60, 108, 0.04);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Filter & Sort Toolbar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+      padding: 10px 20px 0;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    .cat-tabs-scroll {
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .cat-tabs-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-tabs {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 10px;
+    }
+
+    .cat-tab {
+      position: relative;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+      transition:
+        color var(--d-filter) var(--ease-enter),
+        background-color var(--d-hover) var(--ease-enter);
+    }
+
+    .cat-tab:hover {
+      color: var(--ink);
+      background: var(--soft);
+    }
+
+    .cat-tab.is-active {
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .cat-tab-count {
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      background: var(--soft);
+      padding: 0 6px;
+      height: 18px;
+      border-radius: var(--radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cat-tab.is-active .cat-tab-count {
+      background: var(--blue-active-bg);
+      color: var(--blue-active-ink);
+    }
+
+    .cat-underline {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2.5px;
+      border-radius: 2px 2px 0 0;
+      background: var(--blue);
+      pointer-events: none;
+      transition:
+        transform var(--d-filter) var(--ease-enter),
+        width var(--d-filter) var(--ease-enter);
+      will-change: transform, width;
+    }
+
+    .cat-underline.no-transition {
+      transition: none;
+    }
+
+    .filter-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sort-group {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: var(--radius-pill);
+      background: var(--soft);
+      border: 1px solid var(--line);
+    }
+
+    .sort-thumb {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 0;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      box-shadow: 0 1px 3px rgba(16, 29, 52, 0.08);
+      pointer-events: none;
+      transition:
+        transform var(--d-sort) var(--ease-enter),
+        width var(--d-sort) var(--ease-enter);
+      will-change: transform, width;
+    }
+
+    .sort-thumb.no-transition {
+      transition: none;
+    }
+
+    .sort-btn {
+      position: relative;
+      z-index: 1;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+      transition: color var(--d-sort) var(--ease-enter);
+    }
+
+    .sort-btn:hover {
+      color: var(--ink);
+    }
+
+    .sort-btn.is-active {
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .basket-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      background: var(--soft);
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      white-space: nowrap;
+      transition:
+        background-color var(--d-scope) var(--ease-enter),
+        border-color var(--d-scope) var(--ease-enter),
+        color var(--d-scope) var(--ease-enter);
+    }
+
+    .basket-indicator.has-items {
+      background: #eef6ff;
+      border-color: #b7d4f2;
+      color: var(--blue);
+    }
+
+    .basket-count {
+      min-width: 16px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= 3. Stage Workspace (Content + Structure) ================= */
+
+    .stage-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.72fr) minmax(300px, 1fr);
+      gap: 20px;
+      padding: 16px 20px 20px;
+      align-items: start;
+    }
+
+    .content-pane {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pane-eyebrow {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pane-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #7bb3ea;
+    }
+
+    .pane-sub-note {
+      font-size: 12px;
+      color: #71859d;
+    }
+
+    /* Schematic Resource & Question List */
+    .schematic-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .schematic-item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      transition:
+        border-color var(--d-hover) var(--ease-enter),
+        box-shadow var(--d-hover) var(--ease-enter);
+    }
+
+    .schematic-item:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 6px 18px rgba(49, 100, 151, 0.05);
+    }
+
+    .schematic-item[hidden] {
+      display: none;
+    }
+
+    .item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .item-visual-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .paper-thumb {
+      width: 44px;
+      height: 54px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #fafdff 0%, #f1f7fe 100%);
+      border: 1px solid #d7e5f5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #6b96c4;
+      flex-shrink: 0;
+    }
+
+    .item-body {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .item-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--blue);
+      background: var(--soft);
+      border: 1px solid #dce8f5;
+      padding: 1px 8px;
+      border-radius: var(--radius-pill);
+    }
+
+    .item-code {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .item-state-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--blue-active-ink);
+      background: var(--blue-active-bg);
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+    }
+
+    .item-state-pill[hidden] {
+      display: none;
+    }
+
+    /* Abstract Skeleton Bars (clearly schematic, zero fake content) */
+    .sk-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sk-bar {
+      height: 9px;
+      border-radius: 5px;
+      background: #e7eff8;
+    }
+
+    .sk-bar.is-title {
+      height: 11px;
+      background: #dce7f4;
+    }
+
+    .sk-bar.is-soft {
+      height: 8px;
+      background: #eef4fb;
+    }
+
+    .sk-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 14px;
+      margin-top: 2px;
+    }
+
+    .sk-opt {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .sk-opt-badge {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid #cddded;
+      background: #f8fbff;
+      color: #6b84a1;
+      font-size: 10.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sk-diagram-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .sk-diagram-box {
+      width: 68px;
+      height: 36px;
+      border-radius: 8px;
+      background: #f8fbff;
+      border: 1px dashed #c8daee;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #7ca3cc;
+      flex-shrink: 0;
+    }
+
+    .sk-diagram-lines {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Item Actions Row */
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #eef3f9;
+    }
+
+    .act-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition:
+        background-color var(--d-hover) var(--ease-enter),
+        border-color var(--d-hover) var(--ease-enter),
+        color var(--d-hover) var(--ease-enter),
+        transform var(--d-press) var(--ease-out);
+    }
+
+    .act-btn:hover {
+      background: var(--soft);
+      border-color: var(--line-strong);
+      color: var(--blue);
+    }
+
+    .act-btn:active {
+      transform: scale(0.96);
+    }
+
+    .act-btn.is-bookmarked {
+      background: #edf5fe;
+      border-color: #9ec4ea;
+      color: var(--blue-active-ink);
+      font-weight: 600;
+    }
+
+    .act-btn.is-selected {
+      background: var(--blue-deep);
+      border-color: var(--blue-deep);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .act-btn.is-selected:hover {
+      background: #1a3b64;
+      border-color: #1a3b64;
+      color: #ffffff;
+    }
+
+    .act-btn.is-analysis-open {
+      background: var(--soft);
+      border-color: #b7d2ee;
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .act-btn-expand {
+      margin-left: auto;
+    }
+
+    .act-chevron {
+      transition: transform var(--d-scope) var(--ease-enter);
+    }
+
+    .act-btn.is-analysis-open .act-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Analysis Expandable Area (CSS Grid 0fr -> 1fr) */
+    .analysis-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows var(--d-close) var(--ease-out),
+        opacity var(--d-close) var(--ease-out);
+    }
+
+    .analysis-collapse.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition:
+        grid-template-rows var(--d-expand) var(--ease-enter),
+        opacity var(--d-expand) var(--ease-enter);
+    }
+
+    .analysis-inner {
+      overflow: hidden;
+    }
+
+    .analysis-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f7fbff;
+      border: 1px solid #dfeaf6;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .analysis-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue);
+    }
+
+    .analysis-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .analysis-step-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Empty state for bookmarked filter */
+    .empty-state {
+      padding: 36px 20px;
+      border-radius: var(--radius);
+      border: 1px dashed var(--line-strong);
+      background: #fbfdff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-state[hidden] {
+      display: none;
+    }
+
+    .empty-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .empty-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .empty-reset-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      transition:
+        background-color var(--d-hover) var(--ease-enter),
+        transform var(--d-press) var(--ease-out);
+    }
+
+    .empty-reset-btn:hover {
+      background: #265380;
+    }
+
+    .empty-reset-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ================= 4. Structure Config Panel (Right Column) ================= */
+
+    .structure-card {
+      background: #fbfdff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .structure-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .structure-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .structure-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .structure-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .structure-toggle {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      color: var(--blue);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition:
+        background-color var(--d-hover) var(--ease-enter),
+        border-color var(--d-hover) var(--ease-enter),
+        transform var(--d-press) var(--ease-out);
+    }
+
+    .structure-toggle:hover {
+      background: var(--blue-active-bg);
+      border-color: #9ec4ea;
+    }
+
+    .structure-toggle:active {
+      transform: scale(0.97);
+    }
+
+    .structure-toggle svg {
+      transition: transform var(--d-struct) var(--ease-enter);
+    }
+
+    .structure-toggle[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+
+    .structure-summary {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .summary-label {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .summary-numbers {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-metric {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+    }
+
+    .num-val {
+      display: inline-block;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .num-val.is-total-q {
+      min-width: 2.2ch;
+      font-size: 16px;
+    }
+
+    .num-val.is-total-pts {
+      min-width: 3ch;
+      font-size: 17px;
+      color: var(--blue);
+    }
+
+    .num-unit {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Structure Expandable Grid */
+    .structure-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows var(--d-close) var(--ease-out),
+        opacity var(--d-close) var(--ease-out);
+    }
+
+    .structure-collapse.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition:
+        grid-template-rows var(--d-struct) var(--ease-enter),
+        opacity var(--d-struct) var(--ease-enter);
+    }
+
+    .structure-inner {
+      overflow: hidden;
+    }
+
+    .structure-body {
+      padding-top: 12px;
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .struct-col-heads {
+      display: grid;
+      grid-template-columns: 42px 1fr 1fr 48px;
+      gap: 6px;
+      padding: 0 4px;
+      font-size: 11.5px;
+      color: var(--muted);
+      align-items: center;
+    }
+
+    .struct-col-heads span:nth-child(2),
+    .struct-col-heads span:nth-child(3) {
+      text-align: center;
+    }
+
+    .struct-col-heads span:last-child {
+      text-align: right;
+    }
+
+    .struct-row {
+      display: grid;
+      grid-template-columns: 42px 1fr 1fr 48px;
+      gap: 6px;
+      align-items: center;
+      padding: 7px 6px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid #e7eff8;
+    }
+
+    .struct-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .step-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        background-color var(--d-hover) var(--ease-enter),
+        border-color var(--d-hover) var(--ease-enter),
+        color var(--d-hover) var(--ease-enter),
+        transform var(--d-press) var(--ease-out);
+    }
+
+    .step-btn:hover:not(:disabled) {
+      background: var(--blue-active-bg);
+      border-color: #9ec4ea;
+      color: var(--blue);
+    }
+
+    .step-btn:active:not(:disabled) {
+      transform: scale(0.93);
+    }
+
+    .step-num {
+      min-width: 2.2ch;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .struct-sub-score {
+      text-align: right;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--blue);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .struct-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .struct-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .struct-reset-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition:
+        background-color var(--d-hover) var(--ease-enter),
+        border-color var(--d-hover) var(--ease-enter),
+        color var(--d-hover) var(--ease-enter);
+    }
+
+    .struct-reset-btn:hover:not(:disabled) {
+      background: var(--soft);
+      border-color: var(--line-strong);
+      color: var(--blue);
+    }
+
+    /* Spec Reference Footnote inside Right Column */
+    .timing-strip {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .timing-strip-head {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .timing-strip-tag {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .timing-chips {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .timing-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: var(--soft);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .timing-chip strong {
+      font-weight: 600;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= 6. Compact Single-Line Status Bar ================= */
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 38px;
+      padding: 7px 14px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      overflow: hidden;
+    }
+
+    .status-action {
+      font-weight: 600;
+      color: var(--blue-active-ink);
+      background: var(--blue-active-bg);
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-dur {
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-sep {
+      width: 1px;
+      height: 12px;
+      background: var(--line-strong);
+      flex-shrink: 0;
+    }
+
+    .status-desc {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--ink-2);
+    }
+
+    /* ================= 5. Native Dialog ("操作说明") ================= */
+
+    dialog.help-dialog {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      width: min(468px, calc(100vw - 24px));
+      max-width: calc(100vw - 24px);
+      max-height: calc(100dvh - 24px);
+      margin: auto;
+      overflow: visible;
+    }
+
+    dialog.help-dialog::backdrop {
+      background: rgba(16, 29, 52, 0.34);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      transition: opacity var(--d-veil) var(--ease-enter);
+    }
+
+    dialog.help-dialog[data-state="open"]::backdrop {
+      opacity: 1;
+    }
+
+    dialog.help-dialog[data-state="closing"]::backdrop {
+      opacity: 0;
+      transition: opacity var(--d-close) var(--ease-out);
+    }
+
+    .dialog-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 22px 54px rgba(16, 29, 52, 0.18);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 24px);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+      transition:
+        opacity var(--d-dialog) var(--ease-modal),
+        transform var(--d-dialog) var(--ease-modal);
+    }
+
+    dialog.help-dialog[data-state="open"] .dialog-card {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    dialog.help-dialog[data-state="closing"] .dialog-card {
+      opacity: 0;
+      transform: translateY(6px) scale(0.985);
+      transition:
+        opacity var(--d-close) var(--ease-out),
+        transform var(--d-close) var(--ease-out);
+    }
+
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 16px 13px 20px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .dialog-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .dialog-close-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      background: var(--soft);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        background-color var(--d-hover) var(--ease-enter),
+        color var(--d-hover) var(--ease-enter);
+    }
+
+    .dialog-close-icon:hover {
+      background: var(--soft-hover);
+      color: var(--ink);
+    }
+
+    .dialog-body {
+      padding: 16px 20px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dialog-lead {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .dialog-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dialog-list li {
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--soft);
+      border: 1px solid #e6eef7;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .dialog-list strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .dialog-foot {
+      padding: 12px 20px 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dialog-kbd-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dialog-confirm-btn {
+      height: 36px;
+      padding: 0 18px;
+      border-radius: var(--radius-pill);
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      transition:
+        background-color var(--d-hover) var(--ease-enter),
+        transform var(--d-press) var(--ease-out);
+    }
+
+    .dialog-confirm-btn:hover {
+      background: #25517d;
+    }
+
+    .dialog-confirm-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ================= Responsive (Tablet & Mobile 320-390px) ================= */
+
+    @media (max-width: 960px) {
+      .site-header {
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+          "brand help"
+          "search search";
+        gap: 12px;
+      }
+
+      .brand-block {
+        grid-area: brand;
+        justify-self: start;
+      }
+
+      .help-trigger {
+        grid-area: help;
+        justify-self: end;
+      }
+
+      .search-form {
+        grid-area: search;
+        width: 100%;
+      }
+
+      .stage-workspace {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+    }
+
+    /* Mobile breakpoint aligned with motion-spec.json limits.compactMax = 760 */
+    @media (max-width: 760px) {
+      .page-shell {
+        padding: 10px 10px 16px;
+        gap: 10px;
+      }
+
+      .review-bar {
+        padding: 8px 10px;
+      }
+
+      .site-header {
+        padding: 12px;
+      }
+
+      .filter-bar {
+        padding: 10px 12px 0;
+        gap: 8px;
+      }
+
+      .stage-workspace {
+        padding: 12px;
+      }
+
+      .schematic-item {
+        padding: 12px;
+      }
+
+      .sk-options {
+        grid-template-columns: 1fr;
+      }
+
+      .act-btn-expand {
+        margin-left: 0;
+      }
+
+      /* Mobile dialog bottom sheet slide-in (240ms ui.drawer) */
+      dialog.help-dialog {
+        width: calc(100vw - 16px);
+        max-width: calc(100vw - 16px);
+        margin: auto auto 8px;
+      }
+
+      .dialog-card {
+        transform: translateY(20px);
+        transition:
+          opacity var(--d-drawer) var(--ease-modal),
+          transform var(--d-drawer) var(--ease-modal);
+      }
+
+      dialog.help-dialog[data-state="open"] .dialog-card {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      dialog.help-dialog[data-state="closing"] .dialog-card {
+        opacity: 0;
+        transform: translateY(16px);
+        transition:
+          opacity var(--d-close) var(--ease-out),
+          transform var(--d-close) var(--ease-out);
+      }
+
+      .status-bar {
+        flex-wrap: wrap;
+        row-gap: 4px;
+        padding: 8px 12px;
+      }
+
+      .status-sep {
+        display: none;
+      }
+
+      .status-desc {
+        flex-basis: 100%;
+        white-space: normal;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .brand-sub {
+        display: none;
+      }
+
+      .help-trigger {
+        height: 34px;
+        padding: 0 11px;
+        font-size: 12.5px;
+      }
+
+      .search-form {
+        height: 46px;
+        gap: 5px;
+        padding: 4px 5px;
+      }
+
+      .scope-btn {
+        height: 32px;
+        padding: 0 9px;
+        font-size: 12.5px;
+      }
+
+      .search-input,
+      .search-hint-overlay {
+        font-size: 13px;
+      }
+
+      .search-submit {
+        width: 34px;
+        height: 34px;
+      }
+
+      .struct-col-heads,
+      .struct-row {
+        grid-template-columns: 36px 1fr 1fr 42px;
+        gap: 4px;
+      }
+
+      .step-btn {
+        width: 24px;
+        height: 24px;
+      }
+
+      .step-num {
+        min-width: 1.8ch;
+        font-size: 12.5px;
+      }
+
+      .timing-chips {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ================= Reduced Motion (Manual & System Priority) ================= */
+
+    html[data-motion="reduce"],
+    html[data-motion="reduce"] * {
+      --rate-mul: 0;
+    }
+
+    html[data-motion="reduce"] *,
+    html[data-motion="reduce"] *::before,
+    html[data-motion="reduce"] *::after,
+    html[data-motion="reduce"] dialog::backdrop {
+      animation: none !important;
+      transition-duration: 0ms !important;
+      transition-delay: 0ms !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after,
+      dialog::backdrop {
+        animation: none !important;
+        transition-duration: 0ms !important;
+        transition-delay: 0ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <!-- 0. Top Review Controls Strip -->
+    <section class="review-bar" aria-label="动效审阅控制">
+      <div class="review-meta">
+        <span class="review-title">习课会 · 日常交互样板</span>
+        <span class="review-note">仅演示，不改站点</span>
+        <span class="sys-reduce-tag" id="sysReduceTag">系统已开启减少动画</span>
+      </div>
+      <div class="review-controls">
+        <div class="rate-group" role="group" aria-label="动效倍速与降级模式">
+          <button type="button" class="rate-btn is-active" data-mode="1" aria-pressed="true">1倍</button>
+          <button type="button" class="rate-btn" data-mode="0.5" aria-pressed="false">0.5倍</button>
+          <button type="button" class="rate-btn" data-mode="reduce" aria-pressed="false">减少动画</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Sky-to-White Rounded Glass Header + Search -->
+    <header class="site-header">
+      <div class="brand-block">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z" />
+            <path d="M8 7h8M8 11h6" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-name">习课会</span>
+          <span class="brand-sub">学习资料页 · 交互示意</span>
+        </div>
+      </div>
+
+      <form class="search-form" id="searchForm" role="search" novalidate>
+        <div class="scope-group" id="scopeGroup" role="radiogroup" aria-label="检索范围">
+          <span class="scope-thumb no-transition" id="scopeThumb" aria-hidden="true"></span>
+          <button type="button" class="scope-btn is-active" role="radio" aria-checked="true" data-scope="library">资料</button>
+          <button type="button" class="scope-btn" role="radio" aria-checked="false" data-scope="exam">真题</button>
+        </div>
+        <span class="search-sep" aria-hidden="true"></span>
+        <div class="search-input-wrap">
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            aria-label="输入关键词"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div class="search-hint-overlay" id="hintOverlay" aria-hidden="true">
+            <span id="hintText"></span><span class="hint-caret"></span>
+          </div>
+        </div>
+        <button type="button" class="search-clear-btn" id="searchClearBtn" aria-label="清空输入" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+        <button type="submit" class="search-submit" id="searchSubmitBtn" aria-label="确认检索">
+          <svg class="submit-arrow submit-arrow-out" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+          <svg class="submit-arrow submit-arrow-in" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+      </form>
+
+      <button type="button" class="help-trigger" id="helpOpenBtn" aria-haspopup="dialog">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2-2.4 3.4" />
+          <circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none" />
+        </svg>
+        <span>操作说明</span>
+      </button>
+    </header>
+
+    <!-- 2 & 3 & 4. Main Learning Stage -->
+    <main class="main-stage" aria-label="学习资料页日常交互舞台">
+      <!-- Category Tabs & Sort Bar -->
+      <div class="filter-bar">
+        <div class="cat-tabs-scroll">
+          <div class="cat-tabs" id="catTabs" role="tablist" aria-label="示意分类">
+            <button type="button" class="cat-tab is-active" role="tab" aria-selected="true" data-cat="all" tabindex="0">
+              <span>全部</span>
+              <span class="cat-tab-count" data-cat-count="all">3</span>
+            </button>
+            <button type="button" class="cat-tab" role="tab" aria-selected="false" data-cat="paper" tabindex="-1">
+              <span>纸页示意</span>
+              <span class="cat-tab-count" data-cat-count="paper">1</span>
+            </button>
+            <button type="button" class="cat-tab" role="tab" aria-selected="false" data-cat="question" tabindex="-1">
+              <span>题目示意</span>
+              <span class="cat-tab-count" data-cat-count="question">2</span>
+            </button>
+            <button type="button" class="cat-tab" role="tab" aria-selected="false" data-cat="bookmarked" tabindex="-1">
+              <span>已收藏</span>
+              <span class="cat-tab-count" data-cat-count="bookmarked">0</span>
+            </button>
+            <span class="cat-underline no-transition" id="catUnderline" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="filter-right">
+          <div class="sort-group" id="sortGroup" role="group" aria-label="列表排序">
+            <span class="sort-thumb no-transition" id="sortThumb" aria-hidden="true"></span>
+            <button type="button" class="sort-btn is-active" data-sort="default" aria-pressed="true">默认顺序</button>
+            <button type="button" class="sort-btn" data-sort="marked" aria-pressed="false">标记优先</button>
+          </div>
+
+          <div class="basket-indicator" id="basketIndicator" role="status" aria-live="polite">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 7h14l-1.2 11a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z" />
+              <path d="M9 7V5.5a3 3 0 0 1 6 0V7" />
+            </svg>
+            <span>选题篮</span>
+            <span class="basket-count" id="basketCount">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage Interior: White Schematic List + Collapsible Structure Config -->
+      <div class="stage-workspace">
+        <!-- Left: Abstract Paper & Question Skeletons -->
+        <section class="content-pane" aria-label="交互示意内容区">
+          <div class="pane-head">
+            <span class="pane-eyebrow">
+              <span class="pane-dot" aria-hidden="true"></span>
+              <span>交互示意</span>
+            </span>
+            <span class="pane-sub-note">抽象纸页与题目骨架 · 按钮状态均可逆</span>
+          </div>
+
+          <div class="schematic-list" id="schematicList">
+            <!-- Item 1: Paper Sheet Skeleton -->
+            <article class="schematic-item" data-id="paper-01" data-type="paper" data-order="1">
+              <div class="item-top">
+                <div class="item-visual-row">
+                  <div class="paper-thumb" aria-hidden="true">
+                    <svg width="26" height="32" viewBox="0 0 26 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 2.5h12l6 6v21H4v-27Z" />
+                      <path d="M16 2.5v6h6" />
+                      <path d="M7.5 13.5h11M7.5 18h11M7.5 22.5h7" />
+                    </svg>
+                  </div>
+                  <div class="item-body">
+                    <div class="item-meta-row">
+                      <span class="item-tag">交互示意 · 纸页骨架</span>
+                      <span class="item-code">P-01</span>
+                      <span class="item-state-pill" data-state-badge="paper-01" hidden>已标记</span>
+                    </div>
+                    <div class="sk-stack" aria-hidden="true">
+                      <div class="sk-bar is-title" style="width: 56%;"></div>
+                      <div class="sk-bar" style="width: 82%;"></div>
+                      <div class="sk-bar is-soft" style="width: 42%;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="item-actions">
+                <button type="button" class="act-btn" data-action="bookmark" data-id="paper-01" aria-pressed="false">
+                  <svg class="bookmark-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m12 3.8 2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8L12 3.8Z" />
+                  </svg>
+                  <span class="act-label">收藏</span>
+                </button>
+                <button type="button" class="act-btn" data-action="select" data-id="paper-01" aria-pressed="false">
+                  <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  <span class="act-label">加入选题</span>
+                </button>
+                <button type="button" class="act-btn act-btn-expand" data-action="analysis" data-id="paper-01" aria-expanded="false" aria-controls="analysis-paper-01">
+                  <span class="act-label">展开解析</span>
+                  <svg class="act-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="analysis-collapse" id="analysis-paper-01">
+                <div class="analysis-inner" inert>
+                  <div class="analysis-box">
+                    <div class="analysis-head">
+                      <span>纸页结构解析示意</span>
+                      <span>展开 350ms / 收起 160ms</span>
+                    </div>
+                    <div class="analysis-step">
+                      <span class="analysis-step-label">版面骨架</span>
+                      <div class="sk-bar" style="width: 72%;"></div>
+                    </div>
+                    <div class="analysis-step">
+                      <span class="analysis-step-label">出处锚点</span>
+                      <div class="sk-bar is-soft" style="width: 48%;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Item 2: Objective Question Skeleton -->
+            <article class="schematic-item" data-id="question-02" data-type="question" data-order="2">
+              <div class="item-top">
+                <div class="item-visual-row">
+                  <div class="item-body">
+                    <div class="item-meta-row">
+                      <span class="item-tag">交互示意 · 客观题骨架</span>
+                      <span class="item-code">Q-02</span>
+                      <span class="item-state-pill" data-state-badge="question-02" hidden>已标记</span>
+                    </div>
+                    <div class="sk-stack" aria-hidden="true">
+                      <div class="sk-bar is-title" style="width: 74%;"></div>
+                      <div class="sk-options">
+                        <div class="sk-opt"><span class="sk-opt-badge">A</span><div class="sk-bar is-soft" style="width: 68%;"></div></div>
+                        <div class="sk-opt"><span class="sk-opt-badge">B</span><div class="sk-bar is-soft" style="width: 54%;"></div></div>
+                        <div class="sk-opt"><span class="sk-opt-badge">C</span><div class="sk-bar is-soft" style="width: 62%;"></div></div>
+                        <div class="sk-opt"><span class="sk-opt-badge">D</span><div class="sk-bar is-soft" style="width: 48%;"></div></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="item-actions">
+                <button type="button" class="act-btn" data-action="bookmark" data-id="question-02" aria-pressed="false">
+                  <svg class="bookmark-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m12 3.8 2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8L12 3.8Z" />
+                  </svg>
+                  <span class="act-label">收藏</span>
+                </button>
+                <button type="button" class="act-btn" data-action="select" data-id="question-02" aria-pressed="false">
+                  <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  <span class="act-label">加入选题</span>
+                </button>
+                <button type="button" class="act-btn act-btn-expand" data-action="analysis" data-id="question-02" aria-expanded="false" aria-controls="analysis-question-02">
+                  <span class="act-label">展开解析</span>
+                  <svg class="act-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="analysis-collapse" id="analysis-question-02">
+                <div class="analysis-inner" inert>
+                  <div class="analysis-box">
+                    <div class="analysis-head">
+                      <span>题目解析骨架示意</span>
+                      <span>展开 350ms / 收起 160ms</span>
+                    </div>
+                    <div class="analysis-step">
+                      <span class="analysis-step-label">要点占位</span>
+                      <div class="sk-bar" style="width: 66%;"></div>
+                    </div>
+                    <div class="analysis-step">
+                      <span class="analysis-step-label">推导示意</span>
+                      <div class="sk-bar is-soft" style="width: 80%;"></div>
+                    </div>
+                    <div class="analysis-step">
+                      <span class="analysis-step-label">对照位置</span>
+                      <div class="sk-bar is-soft" style="width: 40%;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Item 3: Structured / Proof Question Skeleton -->
+            <article class="schematic-item" data-id="question-03" data-type="question" data-order="3">
+              <div class="item-top">
+                <div class="item-visual-row">
+                  <div class="item-body">
+                    <div class="item-meta-row">
+                      <span class="item-tag">交互示意 · 解答题骨架</span>
+                      <span class="item-code">Q-03</span>
+                      <span class="item-state-pill" data-state-badge="question-03" hidden>已标记</span>
+                    </div>
+                    <div class="sk-stack" aria-hidden="true">
+                      <div class="sk-bar is-title" style="width: 64%;"></div>
+                      <div class="sk-diagram-row">
+                        <div class="sk-diagram-box">
+                          <svg width="46" height="22" viewBox="0 0 46 22" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 18h38M8 20V3" />
+                            <path d="M10 15c6-9 14-9 20-3s9-2 11-7" />
+                          </svg>
+                        </div>
+                        <div class="sk-diagram-lines">
+                          <div class="sk-bar" style="width: 86%;"></div>
+                          <div class="sk-bar is-soft" style="width: 58%;"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="item-actions">
+                <button type="button" class="act-btn" data-action="bookmark" data-id="question-03" aria-pressed="false">
+                  <svg class="bookmark-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m12 3.8 2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8L12 3.8Z" />
+                  </svg>
+                  <span class="act-label">收藏</span>
+                </button>
+                <button type="button" class="act-btn" data-action="select" data-id="question-03" aria-pressed="false">
+                  <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  <span class="act-label">加入选题</span>
+                </button>
+                <button type="button" class="act-btn act-btn-expand" data-action="analysis" data-id="question-03" aria-expanded="false" aria-controls="analysis-question-03">
+                  <span class="act-label">展开解析</span>
+                  <svg class="act-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="analysis-collapse" id="analysis-question-03">
+                <div class="analysis-inner" inert>
+                  <div class="analysis-box">
+                    <div class="analysis-head">
+                      <span>解答步骤骨架示意</span>
+                      <span>展开 350ms / 收起 160ms</span>
+                    </div>
+                    <div class="analysis-step">
+                      <span class="analysis-step-label">步骤一</span>
+                      <div class="sk-bar" style="width: 78%;"></div>
+                    </div>
+                    <div class="analysis-step">
+                      <span class="analysis-step-label">步骤二</span>
+                      <div class="sk-bar is-soft" style="width: 62%;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Empty State when "已收藏" has 0 items -->
+          <div class="empty-state" id="emptyState" hidden>
+            <div class="empty-title">暂无已收藏的交互示意</div>
+            <div class="empty-desc">可在全部列表中点击任意骨架的“收藏”按钮后回来查看。</div>
+            <button type="button" class="empty-reset-btn" id="emptyResetBtn">返回全部示意</button>
+          </div>
+        </section>
+
+        <!-- Right: Collapsible Structure Config ("调整结构") + Timing Reference -->
+        <aside aria-label="组卷结构调整与参数参考">
+          <section class="structure-card">
+            <div class="structure-head">
+              <div class="structure-title-group">
+                <span class="structure-title">通用组卷结构</span>
+                <span class="structure-sub">收起保留配置，重算不抖动</span>
+              </div>
+              <button
+                type="button"
+                class="structure-toggle"
+                id="structureToggleBtn"
+                aria-expanded="false"
+                aria-controls="structureCollapse"
+              >
+                <span id="structureToggleLabel">调整结构</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="structure-summary" aria-live="polite">
+              <span class="summary-label">当前结构合计</span>
+              <div class="summary-numbers">
+                <span class="summary-metric">
+                  <span class="num-val is-total-q" id="totalQuestions">20</span>
+                  <span class="num-unit">题</span>
+                </span>
+                <span class="summary-metric">
+                  <span class="num-val is-total-pts" id="totalPoints">100</span>
+                  <span class="num-unit">分</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="structure-collapse" id="structureCollapse">
+              <div class="structure-inner" id="structureInner" inert>
+                <div class="structure-body">
+                  <div class="struct-col-heads">
+                    <span>题型</span>
+                    <span>题数</span>
+                    <span>每题分值</span>
+                    <span>小计</span>
+                  </div>
+                  <div id="structureRows"></div>
+                  <div class="struct-foot">
+                    <span class="struct-hint">默认：5×2 · 5×2 · 8×8 · 2×8</span>
+                    <button type="button" class="struct-reset-btn" id="structureResetBtn" disabled>恢复默认</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="timing-strip" aria-label="当前基准参数">
+            <div class="timing-strip-head">
+              <span>基准时序</span>
+              <span class="timing-strip-tag" id="rateReadout">1倍 · motion-spec.json</span>
+            </div>
+            <div class="timing-chips">
+              <div class="timing-chip"><span>范围切换</span><strong data-spec-ms="200">200ms</strong></div>
+              <div class="timing-chip"><span>标签底线</span><strong data-spec-ms="160">160ms</strong></div>
+              <div class="timing-chip"><span>列表入场</span><strong data-spec-ms="180">180ms</strong></div>
+              <div class="timing-chip"><span>解析展开</span><strong data-spec-ms="350">350ms</strong></div>
+              <div class="timing-chip"><span>弹窗进场</span><strong data-spec-ms="220">220ms</strong></div>
+              <div class="timing-chip"><span>数字变化</span><strong data-spec-ms="140">140ms</strong></div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <!-- 6. Compact Single-Line Status Bar -->
+    <footer class="status-bar" aria-label="最近一次交互反馈">
+      <span class="status-action" id="statusAction">就绪</span>
+      <span class="status-dur" id="statusDur">0ms</span>
+      <span class="status-sep" aria-hidden="true"></span>
+      <span class="status-desc" id="statusDesc" role="status" aria-live="polite">可切换范围、输入中文、筛选排序、标记骨架、调整结构或打开操作说明。</span>
+    </footer>
+  </div>
+
+  <!-- 5. Native Dialog ("操作说明") -->
+  <dialog class="help-dialog" id="helpDialog" aria-labelledby="helpDialogTitle">
+    <div class="dialog-card">
+      <div class="dialog-head">
+        <h2 class="dialog-title" id="helpDialogTitle">操作说明</h2>
+        <button type="button" class="dialog-close-icon" id="helpCloseTopBtn" aria-label="关闭操作说明">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="dialog-body">
+        <p class="dialog-lead">本页为习课会日常交互的独立动效样板，所有时长与缓动取自 motion-spec.json，仅作本地交互核对，不连接网络、不写入本地存储。</p>
+        <ul class="dialog-list">
+          <li><strong>搜索栏与闲置提示：</strong>在资料与真题之间滑动切换（200ms）；聚焦、输入或中文拼音组合时立即停用逐字提示，Enter 仅作本地确认并保留输入。</li>
+          <li><strong>分类底线与排序：</strong>分类底线随激活项滑动（160ms），排序切换（140ms）触发列表淡入上移 5px（180ms），连续快点自动取消旧动画不累加。</li>
+          <li><strong>骨架与结构调整：</strong>收藏（200ms 轻弹）、加入选题（选题篮单次提示）、展开解析（350ms / 160ms）及调整结构均可逆；收起结构保留已改配置。</li>
+          <li><strong>低动效与倍速：</strong>可切 0.5 倍观察细节；系统开启“减少动画”时优先生效，CSS 与 JS 动画立即直达终态，切换模式不重置已输入内容与勾选状态。</li>
+        </ul>
+      </div>
+      <div class="dialog-foot">
+        <span class="dialog-kbd-hint">按 Esc 或点击遮罩可关闭并归还焦点</span>
+        <button type="button" class="dialog-confirm-btn" id="helpCloseFootBtn">知道了</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* Motion parameters mirrored directly from docs/motion/motion-spec.json */
+      const SPEC = {
+        ease: {
+          enter: "cubic-bezier(0.22, 1, 0.36, 1)",
+          modal: "cubic-bezier(0.22, 0.8, 0.18, 1)",
+          out: "cubic-bezier(0.4, 0, 1, 1)"
+        },
+        ambient: {
+          caret: 1050,
+          hint: {
+            start: 1200,
+            type: 105,
+            hold: 1550,
+            erase: 55,
+            gap: 420,
+            blur: 900
+          }
+        },
+        ui: {
+          press: 120,
+          sort: 140,
+          filter: 160,
+          hover: 180,
+          scope: 200,
+          search: 250,
+          glow: 280,
+          arrow: 280,
+          veil: 180,
+          dialog: 220,
+          drawer: 240,
+          gridEnter: 180,
+          expand: 350,
+          structExpand: 260,
+          close: 160
+        },
+        limits: {
+          compactMax: 760
+        }
+      };
+
+      const HINT_PHRASES = {
+        library: ["搜课程名称", "搜原卷和讲义"],
+        exam: ["搜知识点", "按题型查找"]
+      };
+
+      const STATIC_PLACEHOLDERS = {
+        library: "搜课程名称、原卷或讲义",
+        exam: "搜知识点或按题型查找"
+      };
+
+      const DEFAULT_STRUCTURE = [
+        { id: "single", label: "单选", count: 5, points: 2 },
+        { id: "blank", label: "填空", count: 5, points: 2 },
+        { id: "calc", label: "计算", count: 8, points: 8 },
+        { id: "proof", label: "证明", count: 2, points: 8 }
+      ];
+
+      const ITEM_TITLES = {
+        "paper-01": "纸页骨架 P-01",
+        "question-02": "客观题骨架 Q-02",
+        "question-03": "解答题骨架 Q-03"
+      };
+
+      const reduceMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+      const state = {
+        userMode: "1", // "1" | "0.5" | "reduce"
+        systemReduce: reduceMql.matches,
+        scope: "library",
+        category: "all",
+        sort: "default",
+        bookmarks: new Set(),
+        selected: new Set(),
+        expanded: new Set(),
+        structureOpen: false,
+        structure: DEFAULT_STRUCTURE.map((r) => ({ ...r })),
+        isFocused: false,
+        isComposing: false
+      };
+
+      /* DOM references */
+      const rootEl = document.documentElement;
+      const sysReduceTag = document.getElementById("sysReduceTag");
+      const rateBtns = Array.from(document.querySelectorAll(".rate-btn"));
+      const rateReadout = document.getElementById("rateReadout");
+      const specMsNodes = Array.from(document.querySelectorAll("[data-spec-ms]"));
+
+      const searchForm = document.getElementById("searchForm");
+      const scopeGroup = document.getElementById("scopeGroup");
+      const scopeThumb = document.getElementById("scopeThumb");
+      const scopeBtns = Array.from(scopeGroup.querySelectorAll(".scope-btn"));
+      const searchInput = document.getElementById("searchInput");
+      const hintOverlay = document.getElementById("hintOverlay");
+      const hintText = document.getElementById("hintText");
+      const searchClearBtn = document.getElementById("searchClearBtn");
+
+      const catTabsEl = document.getElementById("catTabs");
+      const catTabBtns = Array.from(catTabsEl.querySelectorAll(".cat-tab"));
+      const catUnderline = document.getElementById("catUnderline");
+
+      const sortGroup = document.getElementById("sortGroup");
+      const sortThumb = document.getElementById("sortThumb");
+      const sortBtns = Array.from(sortGroup.querySelectorAll(".sort-btn"));
+
+      const basketIndicator = document.getElementById("basketIndicator");
+      const basketCount = document.getElementById("basketCount");
+
+      const schematicList = document.getElementById("schematicList");
+      const itemNodes = Array.from(schematicList.querySelectorAll(".schematic-item"));
+      const emptyState = document.getElementById("emptyState");
+      const emptyResetBtn = document.getElementById("emptyResetBtn");
+
+      const structureToggleBtn = document.getElementById("structureToggleBtn");
+      const structureToggleLabel = document.getElementById("structureToggleLabel");
+      const structureCollapse = document.getElementById("structureCollapse");
+      const structureInner = document.getElementById("structureInner");
+      const structureRowsEl = document.getElementById("structureRows");
+      const structureResetBtn = document.getElementById("structureResetBtn");
+      const totalQuestionsEl = document.getElementById("totalQuestions");
+      const totalPointsEl = document.getElementById("totalPoints");
+
+      const helpOpenBtn = document.getElementById("helpOpenBtn");
+      const helpDialog = document.getElementById("helpDialog");
+      const helpCloseTopBtn = document.getElementById("helpCloseTopBtn");
+      const helpCloseFootBtn = document.getElementById("helpCloseFootBtn");
+
+      const statusActionEl = document.getElementById("statusAction");
+      const statusDurEl = document.getElementById("statusDur");
+      const statusDescEl = document.getElementById("statusDesc");
+
+      /* Track active WAAPI animations so rapid clicks never accumulate */
+      const activeListAnims = new Set();
+      let basketPulseAnim = null;
+      let statusFadeAnim = null;
+      let searchConfirmTimer = null;
+
+      /* ================= Motion Policy Helpers ================= */
+
+      function isReduced() {
+        return state.systemReduce || state.userMode === "reduce";
+      }
+
+      function rateMul() {
+        if (isReduced()) return 0;
+        return state.userMode === "0.5" ? 2 : 1;
+      }
+
+      function dur(baseMs) {
+        return Math.round(baseMs * rateMul());
+      }
+
+      function formatDur(baseMs) {
+        if (isReduced()) return "0ms（减少动画）";
+        const actual = dur(baseMs);
+        return state.userMode === "0.5" ? `${actual}ms（0.5×）` : `${actual}ms`;
+      }
+
+      function updateStatus(action, baseMs, desc) {
+        statusActionEl.textContent = action;
+        statusDurEl.textContent = formatDur(baseMs);
+        statusDescEl.textContent = desc;
+
+        if (statusFadeAnim) {
+          statusFadeAnim.cancel();
+          statusFadeAnim = null;
+        }
+        if (!isReduced() && typeof statusDescEl.animate === "function") {
+          statusFadeAnim = statusDescEl.animate(
+            [{ opacity: 0.45 }, { opacity: 1 }],
+            { duration: dur(SPEC.ui.sort), easing: SPEC.ease.enter }
+          );
+          statusFadeAnim.onfinish = () => {
+            statusFadeAnim = null;
+          };
+        }
+      }
+
+      function crossFadeNum(el) {
+        if (isReduced() || typeof el.animate !== "function") return;
+        el.getAnimations().forEach((a) => a.cancel());
+        el.animate(
+          [
+            { opacity: 0.35, transform: "translateY(2px)" },
+            { opacity: 1, transform: "translateY(0)" }
+          ],
+          { duration: dur(SPEC.ui.sort), easing: SPEC.ease.enter }
+        );
+      }
+
+      function cancelListAnims() {
+        activeListAnims.forEach((anim) => anim.cancel());
+        activeListAnims.clear();
+      }
+
+      function applyMotionPolicy() {
+        const reduced = isReduced();
+        const mul = rateMul();
+
+        rootEl.dataset.motion = reduced ? "reduce" : state.userMode === "0.5" ? "slow" : "normal";
+        rootEl.style.setProperty("--rate-mul", String(mul));
+
+        sysReduceTag.classList.toggle("is-visible", state.systemReduce);
+
+        rateBtns.forEach((btn) => {
+          const mode = btn.dataset.mode;
+          const active = state.systemReduce ? mode === "reduce" : state.userMode === mode;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-pressed", String(active));
+        });
+
+        if (reduced) {
+          rateReadout.textContent = state.systemReduce
+            ? "系统减少动画优先 · 0ms"
+            : "手动减少动画 · 0ms";
+        } else {
+          rateReadout.textContent =
+            state.userMode === "0.5" ? "0.5倍慢放 · 2× 时长" : "1倍 · motion-spec.json";
+        }
+
+        specMsNodes.forEach((el) => {
+          const base = Number(el.dataset.specMs) || 0;
+          el.textContent = `${dur(base)}ms`;
+        });
+
+        if (reduced) {
+          cancelListAnims();
+          if (basketPulseAnim) {
+            basketPulseAnim.cancel();
+            basketPulseAnim = null;
+          }
+          hintCtrl.stop(true);
+          syncPlaceholderMode();
+          if (helpDialog.open && helpDialog.dataset.state === "closing") {
+            finalizeDialogClose();
+          }
+        } else {
+          syncPlaceholderMode();
+          if (hintCtrl.canRun()) {
+            hintCtrl.schedule(SPEC.ambient.hint.start);
+          }
+        }
+      }
+
+      /* ================= 1. Idle Typing Hint Controller ================= */
+
+      const hintCtrl = {
+        timer: null,
+        gen: 0,
+        phraseIdx: 0,
+        charIdx: 0,
+        phase: "idle", // idle | typing | holding | erasing
+
+        canRun() {
+          return (
+            !isReduced() &&
+            !state.isFocused &&
+            !state.isComposing &&
+            searchInput.value.length === 0 &&
+            !document.hidden &&
+            !helpDialog.open
+          );
+        },
+
+        stop(clearText) {
+          this.gen += 1;
+          if (this.timer !== null) {
+            window.clearTimeout(this.timer);
+            this.timer = null;
+          }
+          this.phase = "idle";
+          hintOverlay.classList.add("is-hidden");
+          if (clearText) {
+            hintText.textContent = "";
+            this.charIdx = 0;
+          }
+        },
+
+        resetForScope() {
+          this.phraseIdx = 0;
+          this.charIdx = 0;
+          this.stop(true);
+          syncPlaceholderMode();
+          if (this.canRun()) {
+            this.schedule(SPEC.ambient.hint.gap);
+          }
+        },
+
+        schedule(delayBaseMs) {
+          this.stop(false);
+          if (!this.canRun()) return;
+          const myGen = this.gen;
+          const wait = Math.max(0, dur(delayBaseMs));
+          this.timer = window.setTimeout(() => {
+            if (myGen !== this.gen || !this.canRun()) return;
+            hintOverlay.classList.remove("is-hidden");
+            this.phase = "typing";
+            this.step(myGen);
+          }, wait);
+        },
+
+        step(myGen) {
+          if (myGen !== this.gen || !this.canRun()) {
+            this.stop(true);
+            return;
+          }
+
+          const phrases = HINT_PHRASES[state.scope];
+          const phrase = phrases[this.phraseIdx % phrases.length];
+
+          if (this.phase === "typing") {
+            this.charIdx += 1;
+            hintText.textContent = phrase.slice(0, this.charIdx);
+            if (this.charIdx >= phrase.length) {
+              this.phase = "holding";
+              this.timer = window.setTimeout(() => this.step(myGen), dur(SPEC.ambient.hint.hold));
+            } else {
+              this.timer = window.setTimeout(() => this.step(myGen), dur(SPEC.ambient.hint.type));
+            }
+          } else if (this.phase === "holding") {
+            this.phase = "erasing";
+            this.timer = window.setTimeout(() => this.step(myGen), dur(SPEC.ambient.hint.erase));
+          } else if (this.phase === "erasing") {
+            this.charIdx = Math.max(0, this.charIdx - 1);
+            hintText.textContent = phrase.slice(0, this.charIdx);
+            if (this.charIdx === 0) {
+              this.phraseIdx = (this.phraseIdx + 1) % phrases.length;
+              this.phase = "typing";
+              this.timer = window.setTimeout(() => this.step(myGen), dur(SPEC.ambient.hint.gap));
+            } else {
+              this.timer = window.setTimeout(() => this.step(myGen), dur(SPEC.ambient.hint.erase));
+            }
+          }
+        }
+      };
+
+      function syncPlaceholderMode() {
+        if (isReduced()) {
+          searchInput.placeholder = STATIC_PLACEHOLDERS[state.scope];
+        } else if (state.isFocused && searchInput.value.length === 0) {
+          searchInput.placeholder = STATIC_PLACEHOLDERS[state.scope];
+        } else {
+          searchInput.placeholder = "";
+        }
+      }
+
+      /* ================= Sliding Geometry Indicators ================= */
+
+      function syncIndicator(thumb, activeEl, animate) {
+        if (!thumb || !activeEl) return;
+        const left = activeEl.offsetLeft;
+        const width = activeEl.offsetWidth;
+        if (!animate || isReduced()) {
+          thumb.classList.add("no-transition");
+          thumb.style.width = `${width}px`;
+          thumb.style.transform = `translateX(${left}px)`;
+          void thumb.offsetWidth;
+          thumb.classList.remove("no-transition");
+        } else {
+          thumb.style.width = `${width}px`;
+          thumb.style.transform = `translateX(${left}px)`;
+        }
+      }
+
+      function syncAllIndicators(animate) {
+        const activeScope = scopeBtns.find((b) => b.dataset.scope === state.scope);
+        const activeCat = catTabBtns.find((b) => b.dataset.cat === state.category);
+        const activeSort = sortBtns.find((b) => b.dataset.sort === state.sort);
+        syncIndicator(scopeThumb, activeScope, animate);
+        syncIndicator(catUnderline, activeCat, animate);
+        syncIndicator(sortThumb, activeSort, animate);
+      }
+
+      /* ================= 2 & 3. Category, Sort & Item Rendering ================= */
+
+      function updateCategoryCounts() {
+        const counts = {
+          all: itemNodes.length,
+          paper: itemNodes.filter((n) => n.dataset.type === "paper").length,
+          question: itemNodes.filter((n) => n.dataset.type === "question").length,
+          bookmarked: state.bookmarks.size
+        };
+        Object.entries(counts).forEach(([key, val]) => {
+          const el = catTabsEl.querySelector(`[data-cat-count="${key}"]`);
+          if (el) el.textContent = String(val);
+        });
+      }
+
+      function updateItemVisuals(id) {
+        const card = itemNodes.find((n) => n.dataset.id === id);
+        if (!card) return;
+
+        const bookmarked = state.bookmarks.has(id);
+        const selected = state.selected.has(id);
+        const expanded = state.expanded.has(id);
+
+        const bmBtn = card.querySelector('[data-action="bookmark"]');
+        const bmIcon = bmBtn.querySelector(".bookmark-icon");
+        const bmLabel = bmBtn.querySelector(".act-label");
+        bmBtn.classList.toggle("is-bookmarked", bookmarked);
+        bmBtn.setAttribute("aria-pressed", String(bookmarked));
+        bmIcon.setAttribute("fill", bookmarked ? "currentColor" : "none");
+        bmLabel.textContent = bookmarked ? "已收藏" : "收藏";
+
+        const selBtn = card.querySelector('[data-action="select"]');
+        const selIcon = selBtn.querySelector(".select-icon");
+        const selLabel = selBtn.querySelector(".act-label");
+        selBtn.classList.toggle("is-selected", selected);
+        selBtn.setAttribute("aria-pressed", String(selected));
+        selIcon.innerHTML = selected
+          ? '<path d="M5 12.5 9.5 17 19 7.5" />'
+          : '<path d="M12 5v14M5 12h14" />';
+        selLabel.textContent = selected ? "已加入选题" : "加入选题";
+
+        const expBtn = card.querySelector('[data-action="analysis"]');
+        const expLabel = expBtn.querySelector(".act-label");
+        const collapseEl = card.querySelector(".analysis-collapse");
+        const innerEl = card.querySelector(".analysis-inner");
+        expBtn.classList.toggle("is-analysis-open", expanded);
+        expBtn.setAttribute("aria-expanded", String(expanded));
+        expLabel.textContent = expanded ? "收起解析" : "展开解析";
+        collapseEl.classList.toggle("is-open", expanded);
+        innerEl.inert = !expanded;
+
+        const badge = card.querySelector(`[data-state-badge="${id}"]`);
+        if (badge) {
+          if (bookmarked && selected) {
+            badge.textContent = "已收藏 · 已选题";
+            badge.hidden = false;
+          } else if (bookmarked) {
+            badge.textContent = "已收藏";
+            badge.hidden = false;
+          } else if (selected) {
+            badge.textContent = "已加入选题";
+            badge.hidden = false;
+          } else {
+            badge.hidden = true;
+          }
+        }
+      }
+
+      function renderList(animateEnter) {
+        cancelListAnims();
+
+        const sorted = [...itemNodes].sort((a, b) => {
+          if (state.sort === "marked") {
+            const scoreA =
+              (state.bookmarks.has(a.dataset.id) ? 2 : 0) +
+              (state.selected.has(a.dataset.id) ? 1 : 0);
+            const scoreB =
+              (state.bookmarks.has(b.dataset.id) ? 2 : 0) +
+              (state.selected.has(b.dataset.id) ? 1 : 0);
+            if (scoreB !== scoreA) return scoreB - scoreA;
+          }
+          return Number(a.dataset.order) - Number(b.dataset.order);
+        });
+
+        const visibleNodes = [];
+        sorted.forEach((node) => {
+          const id = node.dataset.id;
+          const type = node.dataset.type;
+          const match =
+            state.category === "all" ||
+            (state.category === "paper" && type === "paper") ||
+            (state.category === "question" && type === "question") ||
+            (state.category === "bookmarked" && state.bookmarks.has(id));
+
+          node.hidden = !match;
+          schematicList.appendChild(node);
+          if (match) visibleNodes.push(node);
+        });
+
+        emptyState.hidden = visibleNodes.length > 0;
+        updateCategoryCounts();
+
+        if (animateEnter && !isReduced() && visibleNodes.length > 0) {
+          const enterDur = dur(SPEC.ui.gridEnter);
+          const stagger = dur(20);
+          visibleNodes.forEach((node, idx) => {
+            if (typeof node.animate !== "function") return;
+            const delay = idx < 6 ? idx * stagger : 0;
+            const anim = node.animate(
+              [
+                { opacity: 0.2, transform: "translateY(5px)" },
+                { opacity: 1, transform: "translateY(0)" }
+              ],
+              {
+                duration: enterDur,
+                delay,
+                easing: SPEC.ease.enter,
+                fill: "backwards"
+              }
+            );
+            activeListAnims.add(anim);
+            const cleanup = () => activeListAnims.delete(anim);
+            anim.onfinish = cleanup;
+            anim.oncancel = cleanup;
+          });
+        }
+      }
+
+      function updateBasket(pulseOnAdd) {
+        const count = state.selected.size;
+        basketCount.textContent = String(count);
+        basketIndicator.classList.toggle("has-items", count > 0);
+
+        if (basketPulseAnim) {
+          basketPulseAnim.cancel();
+          basketPulseAnim = null;
+        }
+        if (pulseOnAdd && !isReduced() && typeof basketIndicator.animate === "function") {
+          basketPulseAnim = basketIndicator.animate(
+            [
+              { transform: "scale(1)", backgroundColor: "#dcecfd" },
+              { transform: "scale(1.04)", backgroundColor: "#cfe5fc" },
+              { transform: "scale(1)", backgroundColor: "#eef6ff" }
+            ],
+            { duration: dur(SPEC.ui.scope), easing: SPEC.ease.enter }
+          );
+          basketPulseAnim.onfinish = () => {
+            basketPulseAnim = null;
+          };
+        }
+      }
+
+      /* ================= 4. Structure Config Panel ================= */
+
+      function isDefaultStructure() {
+        return state.structure.every(
+          (row, i) =>
+            row.count === DEFAULT_STRUCTURE[i].count &&
+            row.points === DEFAULT_STRUCTURE[i].points
+        );
+      }
+
+      function computeStructureTotals() {
+        let totalQ = 0;
+        let totalPts = 0;
+        state.structure.forEach((r) => {
+          totalQ += r.count;
+          totalPts += r.count * r.points;
+        });
+        return { totalQ, totalPts };
+      }
+
+      function buildStructureRows() {
+        structureRowsEl.innerHTML = "";
+        state.structure.forEach((row) => {
+          const el = document.createElement("div");
+          el.className = "struct-row";
+          el.dataset.structId = row.id;
+          el.innerHTML = `
+            <span class="struct-name">${row.label}</span>
+            <div class="stepper" aria-label="${row.label}题数">
+              <button type="button" class="step-btn" data-struct="${row.id}" data-field="count" data-delta="-1" aria-label="减少${row.label}题数">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+              </button>
+              <span class="step-num" data-val-count="${row.id}">${row.count}</span>
+              <button type="button" class="step-btn" data-struct="${row.id}" data-field="count" data-delta="1" aria-label="增加${row.label}题数">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+            <div class="stepper" aria-label="${row.label}每题分值">
+              <button type="button" class="step-btn" data-struct="${row.id}" data-field="points" data-delta="-1" aria-label="减少${row.label}每题分值">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+              </button>
+              <span class="step-num" data-val-points="${row.id}">${row.points}</span>
+              <button type="button" class="step-btn" data-struct="${row.id}" data-field="points" data-delta="1" aria-label="增加${row.label}每题分值">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+            <span class="struct-sub-score" data-val-sub="${row.id}">${row.count * row.points}分</span>
+          `;
+          structureRowsEl.appendChild(el);
+        });
+        syncStructureNumbers(null);
+      }
+
+      function syncStructureNumbers(changedId) {
+        state.structure.forEach((row) => {
+          const countEl = structureRowsEl.querySelector(`[data-val-count="${row.id}"]`);
+          const pointsEl = structureRowsEl.querySelector(`[data-val-points="${row.id}"]`);
+          const subEl = structureRowsEl.querySelector(`[data-val-sub="${row.id}"]`);
+
+          if (countEl && countEl.textContent !== String(row.count)) {
+            countEl.textContent = String(row.count);
+            if (changedId === row.id) crossFadeNum(countEl);
+          }
+          if (pointsEl && pointsEl.textContent !== String(row.points)) {
+            pointsEl.textContent = String(row.points);
+            if (changedId === row.id) crossFadeNum(pointsEl);
+          }
+          const subText = `${row.count * row.points}分`;
+          if (subEl && subEl.textContent !== subText) {
+            subEl.textContent = subText;
+            if (changedId === row.id || changedId === "all") crossFadeNum(subEl);
+          }
+
+          const decCount = structureRowsEl.querySelector(
+            `[data-struct="${row.id}"][data-field="count"][data-delta="-1"]`
+          );
+          const incCount = structureRowsEl.querySelector(
+            `[data-struct="${row.id}"][data-field="count"][data-delta="1"]`
+          );
+          const decPts = structureRowsEl.querySelector(
+            `[data-struct="${row.id}"][data-field="points"][data-delta="-1"]`
+          );
+          const incPts = structureRowsEl.querySelector(
+            `[data-struct="${row.id}"][data-field="points"][data-delta="1"]`
+          );
+          if (decCount) decCount.disabled = row.count <= 0;
+          if (incCount) incCount.disabled = row.count >= 30;
+          if (decPts) decPts.disabled = row.points <= 1;
+          if (incPts) incPts.disabled = row.points >= 25;
+        });
+
+        const { totalQ, totalPts } = computeStructureTotals();
+        if (totalQuestionsEl.textContent !== String(totalQ)) {
+          totalQuestionsEl.textContent = String(totalQ);
+          if (changedId) crossFadeNum(totalQuestionsEl);
+        }
+        if (totalPointsEl.textContent !== String(totalPts)) {
+          totalPointsEl.textContent = String(totalPts);
+          if (changedId) crossFadeNum(totalPointsEl);
+        }
+
+        structureResetBtn.disabled = isDefaultStructure();
+      }
+
+      /* ================= 5. Native Dialog ("操作说明") ================= */
+
+      let dialogGen = 0;
+      let dialogCloseTimer = null;
+      let lastDialogTrigger = null;
+
+      function isCompactViewport() {
+        return window.innerWidth <= SPEC.limits.compactMax;
+      }
+
+      function finalizeDialogClose() {
+        if (dialogCloseTimer !== null) {
+          window.clearTimeout(dialogCloseTimer);
+          dialogCloseTimer = null;
+        }
+        if (helpDialog.open) {
+          helpDialog.close();
+        }
+        delete helpDialog.dataset.state;
+        if (lastDialogTrigger && typeof lastDialogTrigger.focus === "function") {
+          lastDialogTrigger.focus();
+        }
+        if (hintCtrl.canRun()) {
+          hintCtrl.schedule(SPEC.ambient.hint.blur);
+        }
+      }
+
+      function openHelpDialog(triggerEl) {
+        dialogGen += 1;
+        if (dialogCloseTimer !== null) {
+          window.clearTimeout(dialogCloseTimer);
+          dialogCloseTimer = null;
+        }
+
+        lastDialogTrigger = triggerEl || helpOpenBtn;
+        hintCtrl.stop(false);
+
+        if (!helpDialog.open) {
+          helpDialog.dataset.state = "opening";
+          helpDialog.showModal();
+        }
+
+        const openMs = isCompactViewport() ? SPEC.ui.drawer : SPEC.ui.dialog;
+
+        if (isReduced()) {
+          helpDialog.dataset.state = "open";
+        } else {
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+              if (helpDialog.open) {
+                helpDialog.dataset.state = "open";
+              }
+            });
+          });
+        }
+
+        updateStatus(
+          "打开操作说明",
+          openMs,
+          isCompactViewport()
+            ? "原生 dialog 底部滑入，背景遮罩淡入。"
+            : "原生 dialog 淡入上浮，背景遮罩同步过渡。"
+        );
+      }
+
+      function closeHelpDialog(reason) {
+        if (!helpDialog.open) return;
+        if (helpDialog.dataset.state === "closing" && !isReduced()) return;
+
+        const myGen = ++dialogGen;
+        if (dialogCloseTimer !== null) {
+          window.clearTimeout(dialogCloseTimer);
+          dialogCloseTimer = null;
+        }
+
+        updateStatus("关闭操作说明", SPEC.ui.close, `${reason}，已归还触发按钮焦点。`);
+
+        if (isReduced()) {
+          finalizeDialogClose();
+          return;
+        }
+
+        helpDialog.dataset.state = "closing";
+        const waitMs = dur(SPEC.ui.close) + 20;
+        dialogCloseTimer = window.setTimeout(() => {
+          if (myGen !== dialogGen) return;
+          finalizeDialogClose();
+        }, waitMs);
+      }
+
+      /* ================= Event Wiring ================= */
+
+      /* 0. Review Controls */
+      rateBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.dataset.mode;
+          if (state.systemReduce && mode !== "reduce") {
+            updateStatus(
+              "系统减少动画优先",
+              0,
+              "当前系统已启用减少动画，保持静止终态；全部输入与操作状态已保留。"
+            );
+            return;
+          }
+          state.userMode = mode;
+          applyMotionPolicy();
+          const label = mode === "1" ? "1倍正常速度" : mode === "0.5" ? "0.5倍慢放" : "减少动画（直达终态）";
+          updateStatus("切换演播模式", 0, `已切至${label}，输入内容与全部操作状态保持不变。`);
+        });
+      });
+
+      const handleSystemReduceChange = (e) => {
+        state.systemReduce = e.matches;
+        applyMotionPolicy();
+        updateStatus(
+          "系统动效偏好变化",
+          0,
+          e.matches
+            ? "检测到系统开启减少动画，已立即停止动效并保留当前状态。"
+            : "系统减少动画已关闭，已按当前控件模式运行并保留状态。"
+        );
+      };
+      if (typeof reduceMql.addEventListener === "function") {
+        reduceMql.addEventListener("change", handleSystemReduceChange);
+      } else if (typeof reduceMql.addListener === "function") {
+        reduceMql.addListener(handleSystemReduceChange);
+      }
+
+      /* 1. Search Scope, Input & Submit */
+      scopeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextScope = btn.dataset.scope;
+          if (nextScope === state.scope) return;
+          state.scope = nextScope;
+          scopeBtns.forEach((b) => {
+            const active = b.dataset.scope === nextScope;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-checked", String(active));
+          });
+          syncIndicator(scopeThumb, btn, true);
+          hintCtrl.resetForScope();
+          const name = nextScope === "library" ? "资料" : "真题";
+          updateStatus("切换范围", SPEC.ui.scope, `范围滑向「${name}」，已保留输入框当前内容。`);
+        });
+      });
+
+      searchInput.addEventListener("focus", () => {
+        state.isFocused = true;
+        hintCtrl.stop(true);
+        syncPlaceholderMode();
+        updateStatus("聚焦搜索框", SPEC.ui.search, "逐字提示立即停止，边框与柔光平滑过渡。");
+      });
+
+      searchInput.addEventListener("blur", () => {
+        state.isFocused = false;
+        syncPlaceholderMode();
+        if (hintCtrl.canRun()) {
+          hintCtrl.schedule(SPEC.ambient.hint.blur);
+        }
+      });
+
+      searchInput.addEventListener("compositionstart", () => {
+        state.isComposing = true;
+        hintCtrl.stop(true);
+      });
+
+      searchInput.addEventListener("compositionend", () => {
+        state.isComposing = false;
+        searchClearBtn.hidden = searchInput.value.length === 0;
+        if (searchInput.value.length > 0) {
+          hintCtrl.stop(true);
+        }
+      });
+
+      searchInput.addEventListener("input", () => {
+        const hasVal = searchInput.value.length > 0;
+        searchClearBtn.hidden = !hasVal;
+        if (hasVal) {
+          hintCtrl.stop(true);
+        }
+      });
+
+      searchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.isComposing || state.isComposing || e.keyCode === 229)) {
+          e.preventDefault();
+        }
+      });
+
+      searchClearBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        searchClearBtn.hidden = true;
+        searchInput.focus();
+        syncPlaceholderMode();
+        updateStatus("清空搜索词", SPEC.ui.press, "已清空输入框并保持焦点，未触发网络请求。");
+      });
+
+      searchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (state.isComposing) return;
+        const val = searchInput.value.trim();
+        const scopeName = state.scope === "library" ? "资料" : "真题";
+
+        searchForm.classList.add("is-confirmed");
+        if (searchConfirmTimer !== null) window.clearTimeout(searchConfirmTimer);
+        searchConfirmTimer = window.setTimeout(
+          () => searchForm.classList.remove("is-confirmed"),
+          Math.max(120, dur(SPEC.ui.glow))
+        );
+
+        const summary = val
+          ? `在「${scopeName}」本地确认关键词“${val.slice(0, 18)}${val.length > 18 ? "…" : ""}”，保留输入且无网络请求。`
+          : `在「${scopeName}」触发本地确认，当前输入为空，未发起网络请求。`;
+        updateStatus("本地检索确认", SPEC.ui.arrow, summary);
+      });
+
+      /* 2. Category Tabs & Keyboard Navigation */
+      function selectCategory(nextCat, focusTab) {
+        const targetBtn = catTabBtns.find((b) => b.dataset.cat === nextCat);
+        if (!targetBtn) return;
+
+        state.category = nextCat;
+        catTabBtns.forEach((b) => {
+          const active = b.dataset.cat === nextCat;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-selected", String(active));
+          b.tabIndex = active ? 0 : -1;
+        });
+        if (focusTab) targetBtn.focus();
+
+        syncIndicator(catUnderline, targetBtn, true);
+        renderList(true);
+
+        const label = targetBtn.querySelector("span").textContent;
+        updateStatus("切换分类", SPEC.ui.filter, `底线滑向「${label}」，列表淡入上移 5px 且不累加。`);
+      }
+
+      catTabBtns.forEach((btn, idx) => {
+        btn.addEventListener("click", () => selectCategory(btn.dataset.cat, false));
+        btn.addEventListener("keydown", (e) => {
+          let nextIdx = null;
+          if (e.key === "ArrowRight") nextIdx = (idx + 1) % catTabBtns.length;
+          else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + catTabBtns.length) % catTabBtns.length;
+          else if (e.key === "Home") nextIdx = 0;
+          else if (e.key === "End") nextIdx = catTabBtns.length - 1;
+          if (nextIdx !== null) {
+            e.preventDefault();
+            selectCategory(catTabBtns[nextIdx].dataset.cat, true);
+          }
+        });
+      });
+
+      emptyResetBtn.addEventListener("click", () => {
+        selectCategory("all", true);
+      });
+
+      /* 2b. Sort Toggle */
+      sortBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextSort = btn.dataset.sort;
+          if (nextSort === state.sort) return;
+          state.sort = nextSort;
+          sortBtns.forEach((b) => {
+            const active = b.dataset.sort === nextSort;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          syncIndicator(sortThumb, btn, true);
+          renderList(true);
+          updateStatus("切换排序", SPEC.ui.sort, `已按「${btn.textContent}」重排，列表 180ms 淡入上移。`);
+        });
+      });
+
+      /* 3. Content Item Reversible Actions */
+      schematicList.addEventListener("click", (e) => {
+        const btn = e.target.closest(".act-btn");
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const title = ITEM_TITLES[id] || id;
+
+        if (action === "bookmark") {
+          const adding = !state.bookmarks.has(id);
+          if (adding) state.bookmarks.add(id);
+          else state.bookmarks.delete(id);
+
+          updateItemVisuals(id);
+          updateCategoryCounts();
+
+          const icon = btn.querySelector(".bookmark-icon");
+          if (adding && !isReduced() && icon && typeof icon.animate === "function") {
+            icon.getAnimations().forEach((a) => a.cancel());
+            icon.animate(
+              [
+                { transform: "scale(1)" },
+                { transform: "scale(0.94)" },
+                { transform: "scale(1.06)" },
+                { transform: "scale(1)" }
+              ],
+              { duration: dur(SPEC.ui.scope), easing: SPEC.ease.enter }
+            );
+          }
+
+          if (state.category === "bookmarked" || state.sort === "marked") {
+            renderList(false);
+          }
+
+          updateStatus(
+            adding ? "加入收藏" : "取消收藏",
+            adding ? SPEC.ui.scope : SPEC.ui.press,
+            adding
+              ? `${title} 已收藏，图标 0.94→1.06→1 轻弹反馈。`
+              : `${title} 已取消收藏，状态即时可逆。`
+          );
+        } else if (action === "select") {
+          const adding = !state.selected.has(id);
+          if (adding) state.selected.add(id);
+          else state.selected.delete(id);
+
+          updateItemVisuals(id);
+          updateBasket(adding);
+
+          if (state.sort === "marked") {
+            renderList(false);
+          }
+
+          updateStatus(
+            adding ? "加入选题" : "移出选题",
+            adding ? SPEC.ui.scope : SPEC.ui.press,
+            adding
+              ? `${title} 已加入选题篮（当前 ${state.selected.size} 项），选题篮单次高亮。`
+              : `${title} 已移出选题篮（当前 ${state.selected.size} 项），连点不重复计数。`
+          );
+        } else if (action === "analysis") {
+          const opening = !state.expanded.has(id);
+          if (opening) state.expanded.add(id);
+          else state.expanded.delete(id);
+
+          updateItemVisuals(id);
+          updateStatus(
+            opening ? "展开解析" : "收起解析",
+            opening ? SPEC.ui.expand : SPEC.ui.close,
+            opening
+              ? `${title} 解析区以 0fr→1fr 展开，支持随时打断收起。`
+              : `${title} 解析区快速收起，保持页面位置稳定。`
+          );
+        }
+      });
+
+      /* 4. Structure Config Panel */
+      structureToggleBtn.addEventListener("click", () => {
+        state.structureOpen = !state.structureOpen;
+        structureToggleBtn.setAttribute("aria-expanded", String(state.structureOpen));
+        structureToggleLabel.textContent = state.structureOpen ? "收起结构" : "调整结构";
+        structureCollapse.classList.toggle("is-open", state.structureOpen);
+        structureInner.inert = !state.structureOpen;
+
+        const { totalQ, totalPts } = computeStructureTotals();
+        updateStatus(
+          state.structureOpen ? "展开调整结构" : "收起调整结构",
+          state.structureOpen ? SPEC.ui.structExpand : SPEC.ui.close,
+          state.structureOpen
+            ? `已展开通用结构配置（当前 ${totalQ} 题 · ${totalPts} 分）。`
+            : `已收起面板并保留配置（${totalQ} 题 · ${totalPts} 分未丢失）。`
+        );
+      });
+
+      structureRowsEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".step-btn");
+        if (!btn || btn.disabled) return;
+
+        const id = btn.dataset.struct;
+        const field = btn.dataset.field;
+        const delta = Number(btn.dataset.delta);
+        const row = state.structure.find((r) => r.id === id);
+        if (!row) return;
+
+        if (field === "count") {
+          row.count = Math.max(0, Math.min(30, row.count + delta));
+        } else if (field === "points") {
+          row.points = Math.max(1, Math.min(25, row.points + delta));
+        }
+
+        syncStructureNumbers(row.id);
+        const { totalQ, totalPts } = computeStructureTotals();
+        const fieldName = field === "count" ? "题数" : "每题分值";
+        updateStatus(
+          "重算组卷总分",
+          SPEC.ui.sort,
+          `${row.label}${fieldName}调至 ${row[field]}，当前合计 ${totalQ} 题 · ${totalPts} 分。`
+        );
+      });
+
+      structureResetBtn.addEventListener("click", () => {
+        state.structure = DEFAULT_STRUCTURE.map((r) => ({ ...r }));
+        syncStructureNumbers("all");
+        updateStatus("恢复默认结构", SPEC.ui.sort, "已恢复单选5×2、填空5×2、计算8×8、证明2×8（20 题 · 100 分）。");
+      });
+
+      /* 5. Native Dialog Wiring */
+      helpOpenBtn.addEventListener("click", () => openHelpDialog(helpOpenBtn));
+      helpCloseTopBtn.addEventListener("click", () => closeHelpDialog("按钮关闭"));
+      helpCloseFootBtn.addEventListener("click", () => closeHelpDialog("按钮关闭"));
+
+      helpDialog.addEventListener("cancel", (e) => {
+        e.preventDefault();
+        closeHelpDialog("Esc 键关闭");
+      });
+
+      helpDialog.addEventListener("click", (e) => {
+        if (e.target === helpDialog) {
+          closeHelpDialog("点击遮罩关闭");
+        }
+      });
+
+      /* Visibility & Resize Hygiene */
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          hintCtrl.stop(false);
+        } else if (hintCtrl.canRun()) {
+          hintCtrl.schedule(SPEC.ambient.hint.blur);
+        }
+      });
+
+      if (typeof ResizeObserver === "function") {
+        const ro = new ResizeObserver(() => syncAllIndicators(false));
+        ro.observe(scopeGroup);
+        ro.observe(catTabsEl);
+        ro.observe(sortGroup);
+      }
+      window.addEventListener("resize", () => syncAllIndicators(false));
+
+      /* ================= Init ================= */
+      buildStructureRows();
+      itemNodes.forEach((n) => updateItemVisuals(n.dataset.id));
+      renderList(false);
+      updateBasket(false);
+      applyMotionPolicy();
+      window.requestAnimationFrame(() => syncAllIndicators(false));
+    })();
+  </script>
+</body>
+</html>
