@@ -15,9 +15,17 @@ npm run dev
 
 执行 `npm run build` 可生成单文件版，双击 `dist/index.html` 即可离线打开。课程与资料目录位于 [src/data/catalog.json](src/data/catalog.json)，修改后可运行 `npm run catalog` 检查格式。
 
-## 动效样板
+## 在主站查看动画
 
-下载仓库后，用浏览器打开以下独立 HTML 文件。样板用于预览和验收，部分效果尚未接入主站。
+首次进入时，字流聚成“今天复习哪一课？”，再散成墨点，接上手写字标和搜索框。桌面开场约 4.8 秒，窄屏约 3 秒，回访约 0.46 秒。按 Esc、点击“跳过入场”、聚焦搜索框或滚动都能立即操作。
+
+- 首屏右下角可以重播开场、暂停或继续背景动画。暂停状态保存在当前浏览器。
+- 点击向下箭头查看五步导览。宽屏可滚动换章，也可点选章节或用方向键切换。演示获得焦点后，空格键可以暂停或继续。示意操作只在演示窗口内生效。
+- 在“账号设置 → 本机显示偏好”可关闭自动开场或启用“减少动画”。系统开启减少动画时，页面也会直接显示静态结果。
+
+## 设计参考样板
+
+以下独立 HTML 文件用于比对分镜和交互，下载仓库后可直接打开。实际界面请以构建后的主站为准。
 
 - [开场分镜](docs/motion/动效分镜.html) 支持逐段查看、半速播放、跳过和手机构图。
 - [日常交互](docs/motion/日常交互样板.html) 可体验搜索、筛选、收藏、展开解析和组卷调整。
@@ -25,7 +33,7 @@ npm run dev
 
 ## 验证
 
-执行 `npm run verify` 运行核心测试、构建和浏览器交互检查。浏览器测试可用本机 Chrome 或 Edge，也可通过 `XKH_BROWSER` 指定 Chromium 可执行文件路径。
+执行 `npm run verify` 运行核心测试、构建、浏览器交互与动效检查。已有最新构建时，可单独执行 `npm run test:motion`。浏览器测试可用本机 Chrome 或 Edge，也可通过 `XKH_BROWSER` 指定 Chromium 可执行文件路径。
 
 调整[动效参数](docs/motion/motion-spec.json)或分镜模板后，执行 `node tools/render-motion.mjs` 重新生成开场分镜，再执行 `node tools/check-motion-board.mjs` 验证。详见[动效验收操作手册](docs/motion/动效验收操作手册.md)。
 

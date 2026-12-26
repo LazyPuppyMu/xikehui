@@ -19,7 +19,7 @@ try {
     assert.equal(await loc.getAttribute('aria-pressed'),'true')
   }
 
-  // Freeze the ~1 second intro for deterministic testing on slow machines.
+  // Freeze the first-visit intro for deterministic testing on slow machines.
   await page.clock.install()
   await page.clock.pauseAt(new Date(Date.now()+500))
   await load(page,'/')

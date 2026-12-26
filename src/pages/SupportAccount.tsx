@@ -474,6 +474,11 @@ export function SupportMe() {
                     </button>
                   </div>
                 </div>
+                <label className="sup-auto-intro">
+                  <input type="checkbox" checked={preferences['home.noIntro'] === '1'}
+                    onChange={event => setPreference('home.noIntro', event.currentTarget.checked ? '1' : '0')} />
+                  <span>不再自动播放开场</span>
+                </label>
               </section>
 
               <section className="panel" aria-labelledby="sup-guest-scope">

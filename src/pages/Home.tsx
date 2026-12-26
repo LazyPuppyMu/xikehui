@@ -1,137 +1,14 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-} from 'react'
-import {
-  ArrowRight,
-  CheckSquare,
-  ChevronLeft,
-  ChevronRight,
-  FolderOpen,
-  Layers,
-  Pause,
-  Play,
-  RotateCcw,
-  Search,
-} from 'lucide-react'
-import { Brand, href, useSite } from '../core/Site'
+import { memo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent } from 'react'
+import { ArrowRight, Pause, Play, RotateCcw, Search } from 'lucide-react'
+import { Brand, useSite } from '../core/Site'
 import { Nav } from '../shell/Chrome'
+import { Tour } from '../motion/tour/Tour'
+import { useOpening } from '../motion/useOpening'
+import { useBreeze, useHint } from '../motion/useAmbient'
 import './home.css'
+import '../motion/ambient/hero.css'
 
 type SearchScope = 'materials' | 'exams'
-type StepId = 'courses' | 'library' | 'compose' | 'review' | 'knowledge'
-type IntroPhase = 'idle' | 'playing' | 'done'
-
-interface TourStep {
-  id: StepId
-  index: string
-  title: string
-  summary: string
-  actionLabel: string
-  path: string
-  secondaryLabel?: string
-  secondaryPath?: string
-  secondaryParams?: Record<string, string | undefined>
-  routeTitle: string
-}
-
-interface QuickTool {
-  label: string
-  path: string
-  icon: typeof FolderOpen
-}
-
-const INTRO_PREF_KEY = 'home.introSeen'
-const INTRO_DURATION_MS = 1020
-const TOUR_INTERVAL_MS = 4600
-
-const QUICK_TOOLS: QuickTool[] = [
-  { label: '学习资料', path: '/library', icon: FolderOpen },
-  { label: '找题', path: '/practice', icon: Search },
-  { label: '智能组卷', path: '/compose', icon: Layers },
-  { label: '考前速刷', path: '/review', icon: CheckSquare },
-]
-
-const TOUR_STEPS: readonly [TourStep, ...TourStep[]] = [
-  {
-    id: 'courses',
-    index: '01',
-    title: '找课程',
-    summary: '按学科浏览课程分类与网课入口。',
-    actionLabel: '进入精选网课',
-    path: '/courses',
-    secondaryLabel: '学习资料',
-    secondaryPath: '/library',
-    routeTitle: '精选网课',
-  },
-  {
-    id: 'library',
-    index: '02',
-    title: '查资料',
-    summary: '按年份、类别和答案状态筛选资料目录。',
-    actionLabel: '进入学习资料',
-    path: '/library',
-    secondaryLabel: '贡献资料',
-    secondaryPath: '/vault',
-    secondaryParams: { tab: 'contribute' },
-    routeTitle: '学习资料',
-  },
-  {
-    id: 'compose',
-    index: '03',
-    title: '组试卷',
-    summary: '按题型设置分值，保存自己的试卷结构。',
-    actionLabel: '进入智能组卷',
-    path: '/compose',
-    secondaryLabel: '去题库找题',
-    secondaryPath: '/practice',
-    routeTitle: '智能组卷',
-  },
-  {
-    id: 'review',
-    index: '04',
-    title: '速刷设置',
-    summary: '设置速刷范围与复习偏好，在本地保存配置。',
-    actionLabel: '进入考前速刷',
-    path: '/review',
-    secondaryLabel: '打开学习库',
-    secondaryPath: '/vault',
-    routeTitle: '考前速刷',
-  },
-  {
-    id: 'knowledge',
-    index: '05',
-    title: '刷考点',
-    summary: '查看考点列表，在本地整理复习笔记。',
-    actionLabel: '进入刷考点',
-    path: '/knowledge',
-    secondaryLabel: '学习助手',
-    secondaryPath: '/agent',
-    routeTitle: '刷考点',
-  },
-]
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return false
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  })
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = (event: MediaQueryListEvent) => setReduced(event.matches)
-    setReduced(media.matches)
-    media.addEventListener('change', onChange)
-    return () => media.removeEventListener('change', onChange)
-  }, [])
-
-  return reduced
-}
 
 function PaperSheet({
   variant,
@@ -423,725 +300,112 @@ function PaperSheet({
   )
 }
 
-function StepSchematic({ stepId }: { stepId: StepId }) {
-  if (stepId === 'courses') {
-    return (
-      <svg
-        viewBox="0 0 640 370"
-        className="home-schematic-svg"
-        role="img"
-        aria-label="找课程界面结构示意"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <rect x="16" y="16" width="142" height="338" rx="14" fill="#f5f9fd" stroke="#e2eaf3" />
-        <rect x="30" y="34" width="64" height="9" rx="4.5" fill="#9db7d4" />
-        <rect x="28" y="58" width="118" height="30" rx="9" fill="#e2f0fe" stroke="#9ec5eb" />
-        <circle cx="43" cy="73" r="4" fill="#316497" />
-        <rect x="55" y="69" width="66" height="8" rx="4" fill="#316497" opacity="0.82" />
-        <rect x="28" y="98" width="118" height="28" rx="9" fill="#ffffff" stroke="#e2eaf3" />
-        <circle cx="43" cy="112" r="3.5" fill="#a8c3df" />
-        <rect x="55" y="108.5" width="58" height="7" rx="3.5" fill="#aec7e1" />
-        <rect x="28" y="134" width="118" height="28" rx="9" fill="#ffffff" stroke="#e2eaf3" />
-        <circle cx="43" cy="148" r="3.5" fill="#a8c3df" />
-        <rect x="55" y="144.5" width="70" height="7" rx="3.5" fill="#bfd4ea" />
-        <rect x="28" y="170" width="118" height="28" rx="9" fill="#ffffff" stroke="#e2eaf3" />
-        <circle cx="43" cy="184" r="3.5" fill="#a8c3df" />
-        <rect x="55" y="180.5" width="52" height="7" rx="3.5" fill="#bfd4ea" />
-        <rect x="28" y="218" width="118" height="1" fill="#e2eaf3" />
-        <rect x="30" y="234" width="76" height="7" rx="3.5" fill="#c3d7ec" />
-        <rect x="30" y="252" width="52" height="20" rx="10" fill="#ffffff" stroke="#d5e4f3" />
-        <rect x="88" y="252" width="54" height="20" rx="10" fill="#ffffff" stroke="#d5e4f3" />
-        <rect x="30" y="280" width="66" height="20" rx="10" fill="#ffffff" stroke="#d5e4f3" />
-
-        <rect x="176" y="16" width="448" height="44" rx="22" fill="#ffffff" stroke="#d4e4f5" />
-        <circle cx="201" cy="38" r="7" stroke="#5f86b0" strokeWidth="1.8" />
-        <line x1="206.5" y1="43.5" x2="211.5" y2="48.5" stroke="#5f86b0" strokeWidth="1.8" strokeLinecap="round" />
-        <rect x="224" y="34" width="142" height="8" rx="4" fill="#c3d8ee" />
-        <rect x="554" y="24" width="60" height="28" rx="14" fill="#316497" />
-        <rect x="570" y="35" width="28" height="6" rx="3" fill="#ffffff" />
-
-        {[
-          { x: 176, y: 78, active: true },
-          { x: 408, y: 78, active: false },
-          { x: 176, y: 224, active: false },
-          { x: 408, y: 224, active: false },
-        ].map((card, idx) => (
-          <g key={idx}>
-            <rect
-              x={card.x}
-              y={card.y}
-              width="216"
-              height="130"
-              rx="14"
-              fill="#ffffff"
-              stroke={card.active ? '#68a8e5' : '#e2eaf3'}
-              strokeWidth={card.active ? 1.6 : 1}
-            />
-            <rect
-              x={card.x + 14}
-              y={card.y + 14}
-              width="188"
-              height="56"
-              rx="10"
-              fill={card.active ? 'url(#sc-c1)' : '#f3f8fd'}
-            />
-            <circle
-              cx={card.x + 108}
-              cy={card.y + 42}
-              r="14"
-              fill="#ffffff"
-              fillOpacity="0.9"
-              stroke={card.active ? '#68a8e5' : '#d2e2f2'}
-            />
-            <polygon
-              points={`${card.x + 105},${card.y + 36} ${card.x + 115},${card.y + 42} ${card.x + 105},${card.y + 48}`}
-              fill={card.active ? '#316497' : '#8cb2d8'}
-            />
-            <rect
-              x={card.x + 14}
-              y={card.y + 82}
-              width={card.active ? 128 : 112}
-              height="9"
-              rx="4.5"
-              fill={card.active ? '#234a73' : '#94b2d0'}
-              opacity={card.active ? 0.86 : 0.72}
-            />
-            <rect
-              x={card.x + 14}
-              y={card.y + 98}
-              width="86"
-              height="6.5"
-              rx="3.2"
-              fill="#c5d9ee"
-            />
-            <rect
-              x={card.x + 150}
-              y={card.y + 94}
-              width="52"
-              height="18"
-              rx="9"
-              fill={card.active ? '#e4f2fe' : '#f4f8fc'}
-            />
-            <rect
-              x={card.x + 162}
-              y={card.y + 100.5}
-              width="28"
-              height="5"
-              rx="2.5"
-              fill={card.active ? '#316497' : '#aac4df'}
-            />
-          </g>
-        ))}
-
-        <defs>
-          <linearGradient id="sc-c1" x1="190" y1="92" x2="378" y2="148" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#dceeff" />
-            <stop offset="1" stopColor="#eef7ff" />
-          </linearGradient>
-        </defs>
-      </svg>
-    )
-  }
-
-  if (stepId === 'library') {
-    return (
-      <svg
-        viewBox="0 0 640 370"
-        className="home-schematic-svg"
-        role="img"
-        aria-label="查资料界面结构示意"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <rect x="16" y="16" width="608" height="44" rx="12" fill="#f5f9fd" stroke="#e2eaf3" />
-        <rect x="28" y="25" width="64" height="26" rx="13" fill="#316497" />
-        <text x="60" y="42" textAnchor="middle" fontSize="11" fontWeight="600" fill="#ffffff">
-          真题
-        </text>
-        <rect x="100" y="25" width="64" height="26" rx="13" fill="#ffffff" stroke="#d4e4f4" />
-        <text x="132" y="42" textAnchor="middle" fontSize="11" fill="#4f6d8c">
-          讲义
-        </text>
-        <rect x="172" y="25" width="64" height="26" rx="13" fill="#ffffff" stroke="#d4e4f4" />
-        <text x="204" y="42" textAnchor="middle" fontSize="11" fill="#4f6d8c">
-          练习
-        </text>
-        <rect x="248" y="25" width="76" height="26" rx="13" fill="#e5f2fe" />
-        <text x="286" y="42" textAnchor="middle" fontSize="11" fill="#2c5e92">
-          含参考答案
-        </text>
-        <rect x="498" y="28" width="112" height="20" rx="10" fill="#ffffff" stroke="#dce8f5" />
-        <rect x="514" y="35" width="62" height="6" rx="3" fill="#b4cee8" />
-
-        {[0, 1, 2, 3].map((row) => {
-          const y = 76 + row * 71
-          const active = row === 0
-          return (
-            <g key={row}>
-              <rect
-                x="16"
-                y={y}
-                width="344"
-                height="60"
-                rx="13"
-                fill={active ? '#f3f9ff' : '#ffffff'}
-                stroke={active ? '#68a8e5' : '#e2eaf3'}
-                strokeWidth={active ? 1.5 : 1}
-              />
-              <rect
-                x="30"
-                y={y + 13}
-                width="28"
-                height="34"
-                rx="6"
-                fill={active ? '#dceeff' : '#f2f7fc'}
-                stroke={active ? '#8ab9e6' : '#d6e5f4'}
-              />
-              <line x1="36" y1={y + 23} x2="52" y2={y + 23} stroke="#699dd0" strokeWidth="1.5" strokeLinecap="round" />
-              <line x1="36" y1={y + 30} x2="49" y2={y + 30} stroke="#a6c7e7" strokeWidth="1.5" strokeLinecap="round" />
-              <line x1="36" y1={y + 37} x2="46" y2={y + 37} stroke="#c2daf0" strokeWidth="1.5" strokeLinecap="round" />
-              <rect
-                x="72"
-                y={y + 16}
-                width={active ? 174 : 152 - row * 12}
-                height="8.5"
-                rx="4.2"
-                fill={active ? '#1d3c61' : '#8aa8c7'}
-                opacity={active ? 0.85 : 0.72}
-              />
-              <rect x="72" y={y + 33} width="54" height="14" rx="7" fill={active ? '#dceeff' : '#f2f7fc'} />
-              <rect x="134" y={y + 36} width="72" height="6" rx="3" fill="#bfd5eb" />
-              <rect x="302" y={y + 18} width="44" height="24" rx="12" fill={active ? '#316497' : '#f5f9fd'} stroke={active ? '#316497' : '#dce7f3'} />
-              <path
-                d={`M320 ${y + 30} H328 M325 ${y + 26.5} L328.5 ${y + 30} L325 ${y + 33.5}`}
-                stroke={active ? '#ffffff' : '#6c8eb2'}
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </g>
-          )
-        })}
-
-        <rect x="378" y="76" width="246" height="273" rx="16" fill="#ffffff" stroke="#d2e4f6" strokeWidth="1.2" />
-        <rect x="396" y="94" width="210" height="188" rx="10" fill="#f7fbff" stroke="#dbeaf8" />
-        <rect x="412" y="110" width="96" height="8" rx="4" fill="#6a9dcf" />
-        <rect x="412" y="124" width="160" height="5" rx="2.5" fill="#bfd6ee" />
-        <line x1="412" y1="138" x2="590" y2="138" stroke="#dbeaf8" />
-        <rect x="412" y="150" width="174" height="5" rx="2.5" fill="#9fc2e6" />
-        <rect x="412" y="162" width="148" height="5" rx="2.5" fill="#c7dcf1" />
-        <rect x="412" y="180" width="174" height="58" rx="8" fill="#ffffff" stroke="#d5e6f7" />
-        <path d="M428 224 C454 220 470 194 498 194 C522 194 538 214 568 220" stroke="#316497" strokeWidth="1.8" strokeLinecap="round" />
-        <line x1="426" y1="224" x2="572" y2="224" stroke="#aac9e8" strokeWidth="1.2" />
-        <rect x="412" y="250" width="136" height="5" rx="2.5" fill="#bfd6ee" />
-        <rect x="412" y="262" width="104" height="5" rx="2.5" fill="#d3e5f6" />
-        <rect x="396" y="298" width="114" height="34" rx="17" fill="#316497" />
-        <rect x="424" y="312" width="58" height="6" rx="3" fill="#ffffff" />
-        <rect x="520" y="298" width="86" height="34" rx="17" fill="#f5f9fd" stroke="#d6e5f4" />
-        <rect x="542" y="312" width="42" height="6" rx="3" fill="#6b8eb2" />
-      </svg>
-    )
-  }
-
-  if (stepId === 'compose') {
-    return (
-      <svg
-        viewBox="0 0 640 370"
-        className="home-schematic-svg"
-        role="img"
-        aria-label="智能组卷界面结构示意"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <rect x="16" y="16" width="286" height="338" rx="16" fill="#f7fbff" stroke="#e2eaf3" />
-        <rect x="32" y="32" width="118" height="28" rx="14" fill="#ffffff" stroke="#d7e6f5" />
-        <rect x="36" y="36" width="54" height="20" rx="10" fill="#e2f0fe" />
-        <rect x="47" y="43.5" width="32" height="5" rx="2.5" fill="#316497" />
-        <rect x="102" y="43.5" width="34" height="5" rx="2.5" fill="#9fb9d4" />
-        <rect x="196" y="36" width="90" height="20" rx="10" fill="#ffffff" stroke="#dde9f5" />
-        <rect x="212" y="43.5" width="58" height="5" rx="2.5" fill="#9cb8d6" />
-
-        {[
-          { y: 76, selected: true, tag: '真题' },
-          { y: 146, selected: true, tag: '练习' },
-          { y: 216, selected: false, tag: '真题' },
-          { y: 286, selected: true, tag: '练习' },
-        ].map((item, idx) => (
-          <g key={idx}>
-            <rect
-              x="32"
-              y={item.y}
-              width="254"
-              height="56"
-              rx="12"
-              fill="#ffffff"
-              stroke={item.selected ? '#68a8e5' : '#e2eaf3'}
-              strokeWidth={item.selected ? 1.4 : 1}
-            />
-            <rect
-              x="46"
-              y={item.y + 19}
-              width="18"
-              height="18"
-              rx="5"
-              fill={item.selected ? '#316497' : '#f5f9fd'}
-              stroke={item.selected ? '#316497' : '#b8d1ea'}
-            />
-            {item.selected && (
-              <path
-                d={`M50.5 ${item.y + 28} L53.8 ${item.y + 31.3} L59.8 ${item.y + 24.8}`}
-                stroke="#ffffff"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            )}
-            <rect x="76" y={item.y + 16} width="128" height="7" rx="3.5" fill={item.selected ? '#335a84' : '#9eb8d3'} opacity="0.82" />
-            <rect x="76" y={item.y + 31} width="94" height="5.5" rx="2.7" fill="#c7dcf1" />
-            <rect x="232" y={item.y + 18} width="40" height="20" rx="10" fill={item.selected ? '#e5f2fe' : '#f3f8fd'} />
-            <text x="252" y={item.y + 31.5} textAnchor="middle" fontSize="9.5" fill={item.selected ? '#2e5f92' : '#7391b0'}>
-              {item.tag}
-            </text>
-          </g>
-        ))}
-
-        <path d="M306 112 C328 112 332 134 352 134" stroke="#68a8e5" strokeWidth="1.8" strokeDasharray="4 4" />
-        <path d="M306 176 C328 176 332 192 352 192" stroke="#68a8e5" strokeWidth="1.8" strokeDasharray="4 4" />
-        <path d="M306 310 C330 310 332 252 352 252" stroke="#68a8e5" strokeWidth="1.8" strokeDasharray="4 4" />
-        <polygon points="354,192 346,187 346,197" fill="#68a8e5" />
-
-        <rect x="366" y="24" width="252" height="322" rx="16" fill="#ffffff" stroke="#c8dff5" strokeWidth="1.3" />
-        <rect x="386" y="42" width="126" height="9" rx="4.5" fill="#2c5988" opacity="0.86" />
-        <rect x="386" y="57" width="84" height="5.5" rx="2.7" fill="#b4cfe9" />
-        <rect x="546" y="42" width="52" height="22" rx="6" fill="#f3f8fd" stroke="#d5e6f6" />
-        <line x1="572" y1="42" x2="572" y2="64" stroke="#d5e6f6" />
-        <line x1="386" y1="76" x2="598" y2="76" stroke="#dceaf7" />
-
-        {[
-          { y: 92, h: 52 },
-          { y: 156, h: 52 },
-          { y: 220, h: 52 },
-        ].map((slot, idx) => (
-          <g key={idx}>
-            <rect x="386" y={slot.y} width="212" height={slot.h} rx="10" fill="#f7fbff" stroke="#cfe3f7" />
-            <rect x="398" y={slot.y + 13} width="18" height="18" rx="9" fill="#e2f0fe" />
-            <rect x="424" y={slot.y + 15} width={144 - idx * 14} height="6.5" rx="3.2" fill="#7aa6d3" />
-            <rect x="424" y={slot.y + 29} width="112" height="5" rx="2.5" fill="#c3daf0" />
-          </g>
-        ))}
-
-        <rect x="386" y="294" width="132" height="34" rx="17" fill="#316497" />
-        <rect x="418" y="308" width="68" height="6" rx="3" fill="#ffffff" />
-        <rect x="528" y="294" width="70" height="34" rx="17" fill="#f5f9fd" stroke="#d6e5f4" />
-        <rect x="546" y="308" width="34" height="6" rx="3" fill="#6b8eb2" />
-      </svg>
-    )
-  }
-
-  if (stepId === 'review') {
-    return (
-      <svg
-        viewBox="0 0 640 370"
-        className="home-schematic-svg"
-        role="img"
-        aria-label="刷题练习界面结构示意"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <rect x="24" y="18" width="592" height="334" rx="16" fill="#ffffff" stroke="#d8e6f4" strokeWidth="1.2" />
-        <rect x="44" y="36" width="368" height="8" rx="4" fill="#edf4fb" />
-        <rect x="44" y="36" width="164" height="8" rx="4" fill="#68a8e5" />
-        <rect x="448" y="29" width="64" height="22" rx="11" fill="#f5f9fd" stroke="#dbe8f5" />
-        <rect x="464" y="37.5" width="32" height="5" rx="2.5" fill="#7fa2c6" />
-        <rect x="522" y="29" width="74" height="22" rx="11" fill="#e5f2fe" />
-        <rect x="538" y="37.5" width="42" height="5" rx="2.5" fill="#316497" />
-
-        <rect x="44" y="68" width="356" height="10" rx="5" fill="#1e3c60" opacity="0.84" />
-        <rect x="44" y="88" width="318" height="7" rx="3.5" fill="#9bb8d6" />
-        <rect x="44" y="103" width="268" height="7" rx="3.5" fill="#bfd5eb" />
-
-        <rect x="432" y="66" width="164" height="82" rx="12" fill="#f5faff" stroke="#d4e6f7" />
-        <line x1="448" y1="132" x2="580" y2="132" stroke="#8cb6e0" strokeWidth="1.2" />
-        <line x1="464" y1="80" x2="464" y2="138" stroke="#8cb6e0" strokeWidth="1.2" />
-        <path d="M464 128 Q514 82 568 122" stroke="#316497" strokeWidth="1.8" strokeLinecap="round" fill="none" />
-        <circle cx="516" cy="102" r="3.2" fill="#316497" />
-
-        {[
-          { label: 'A', y: 164, chosen: false },
-          { label: 'B', y: 204, chosen: true },
-          { label: 'C', y: 244, chosen: false },
-        ].map((opt) => (
-          <g key={opt.label}>
-            <rect
-              x="44"
-              y={opt.y}
-              width="552"
-              height="32"
-              rx="10"
-              fill={opt.chosen ? '#eaf4fe' : '#fbfdff'}
-              stroke={opt.chosen ? '#68a8e5' : '#e2eaf3'}
-              strokeWidth={opt.chosen ? 1.4 : 1}
-            />
-            <circle
-              cx="66"
-              cy={opt.y + 16}
-              r="9.5"
-              fill={opt.chosen ? '#316497' : '#ffffff'}
-              stroke={opt.chosen ? '#316497' : '#bdd4eb'}
-            />
-            <text
-              x="66"
-              y={opt.y + 19.8}
-              textAnchor="middle"
-              fontSize="10"
-              fontWeight="600"
-              fill={opt.chosen ? '#ffffff' : '#5b7999'}
-            >
-              {opt.label}
-            </text>
-            <rect
-              x="88"
-              y={opt.y + 12.5}
-              width={opt.chosen ? 236 : 194}
-              height="7"
-              rx="3.5"
-              fill={opt.chosen ? '#2c5b8c' : '#a7c2dd'}
-              opacity={opt.chosen ? 0.85 : 0.78}
-            />
-            {opt.chosen && (
-              <path
-                d={`M568 ${opt.y + 16} L572.5 ${opt.y + 20.5} L580.5 ${opt.y + 12}`}
-                stroke="#316497"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            )}
-          </g>
-        ))}
-
-        <rect x="44" y="288" width="552" height="48" rx="12" fill="#f5f9fd" stroke="#dbe8f5" />
-        <rect x="60" y="301" width="38" height="20" rx="10" fill="#dceeff" />
-        <text x="79" y="314.5" textAnchor="middle" fontSize="10" fontWeight="600" fill="#2c5d91">
-          解析
-        </text>
-        <rect x="110" y="302" width="320" height="6.5" rx="3.2" fill="#89aed4" />
-        <rect x="110" y="315" width="234" height="5.5" rx="2.7" fill="#bfd6ec" />
-      </svg>
-    )
-  }
-
+const Papers = memo(function Papers() {
   return (
-    <svg
-      viewBox="0 0 640 370"
-      className="home-schematic-svg"
-      role="img"
-      aria-label="刷考点界面结构示意"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <rect x="16" y="16" width="286" height="338" rx="16" fill="#f6faff" stroke="#e2eaf3" />
-      <line x1="158" y1="92" x2="88" y2="174" stroke="#a6cbee" strokeWidth="1.8" />
-      <line x1="158" y1="92" x2="226" y2="174" stroke="#68a8e5" strokeWidth="2" />
-      <line x1="88" y1="174" x2="112" y2="270" stroke="#bdd9f4" strokeWidth="1.6" />
-      <line x1="226" y1="174" x2="210" y2="270" stroke="#a6cbee" strokeWidth="1.8" />
-      <line x1="88" y1="174" x2="226" y2="174" stroke="#d0e4f7" strokeWidth="1.4" strokeDasharray="4 4" />
+    <div className="home-papers">
+      <PaperSheet variant="left-deep" className="home-paper-l4" />
+      <PaperSheet variant="left-far" className="home-paper-l3" />
+      <PaperSheet variant="left-mid" className="home-paper-l2" />
+      <PaperSheet variant="left-near" className="home-paper-l1" />
 
-      <circle cx="158" cy="92" r="30" fill="#ffffff" stroke="#85b5e3" strokeWidth="1.6" />
-      <rect x="139" y="88" width="38" height="7" rx="3.5" fill="#4f82b6" />
-
-      <circle cx="88" cy="174" r="26" fill="#ffffff" stroke="#bdd7f1" strokeWidth="1.4" />
-      <rect x="72" y="170.5" width="32" height="6.5" rx="3.2" fill="#94b5d6" />
-
-      <circle cx="226" cy="174" r="38" fill="#dceeff" opacity="0.55" />
-      <circle cx="226" cy="174" r="28" fill="#316497" />
-      <text x="226" y="178" textAnchor="middle" fontSize="11" fontWeight="600" fill="#ffffff">
-        考点
-      </text>
-
-      <circle cx="112" cy="270" r="24" fill="#ffffff" stroke="#c7ddf3" strokeWidth="1.4" />
-      <rect x="98" y="267" width="28" height="6" rx="3" fill="#a8c4e0" />
-
-      <circle cx="210" cy="270" r="24" fill="#ffffff" stroke="#a6cbee" strokeWidth="1.4" />
-      <rect x="196" y="267" width="28" height="6" rx="3" fill="#7ba5cf" />
-
-      <rect x="320" y="16" width="304" height="338" rx="16" fill="#ffffff" stroke="#d2e4f6" strokeWidth="1.2" />
-      <rect x="342" y="38" width="54" height="22" rx="11" fill="#e5f2fe" />
-      <text x="369" y="52.5" textAnchor="middle" fontSize="10" fontWeight="600" fill="#2d5f92">
-        核心点
-      </text>
-      <rect x="342" y="74" width="196" height="11" rx="5.5" fill="#1e3c60" opacity="0.86" />
-      <rect x="342" y="96" width="248" height="6.5" rx="3.2" fill="#9ebad6" />
-      <rect x="342" y="110" width="214" height="6.5" rx="3.2" fill="#c3d9ee" />
-
-      <rect x="342" y="136" width="260" height="104" rx="12" fill="#f7fbff" stroke="#dceaf7" />
-      {[0, 1, 2].map((i) => (
-        <g key={i}>
-          <circle cx="362" cy={160 + i * 28} r="4.5" fill={i === 0 ? '#316497' : '#8cb9e5'} />
-          <rect x="378" y={156.5 + i * 28} width={198 - i * 22} height="7" rx="3.5" fill={i === 0 ? '#3b6a99' : '#9bbbd9'} opacity="0.82" />
-        </g>
-      ))}
-
-      <rect x="342" y="258" width="260" height="8" rx="4" fill="#edf4fb" />
-      <rect x="342" y="258" width="184" height="8" rx="4" fill="#68a8e5" />
-
-      <rect x="342" y="294" width="124" height="36" rx="18" fill="#316497" />
-      <rect x="374" y="309" width="60" height="6" rx="3" fill="#ffffff" />
-      <rect x="478" y="294" width="124" height="36" rx="18" fill="#f5f9fd" stroke="#d5e4f3" />
-      <rect x="510" y="309" width="60" height="6" rx="3" fill="#5e83a8" />
-    </svg>
+      <PaperSheet variant="right-deep" className="home-paper-r4" />
+      <PaperSheet variant="right-far" className="home-paper-r3" />
+      <PaperSheet variant="right-mid" className="home-paper-r2" />
+      <PaperSheet variant="right-near" className="home-paper-r1" />
+    </div>
   )
+})
+
+function Hint({ scope, active }: { scope: SearchScope; active: boolean }) {
+  const text = useHint(scope, active)
+  return text === null ? null : <span className="home-hint" aria-hidden="true">{text}</span>
 }
 
 export default function Home() {
-  const { go, notify, preferences, setPreference } = useSite()
-  const systemReducedMotion = usePrefersReducedMotion()
-  const reducedMotion = systemReducedMotion || preferences.motion === 'reduce'
-
-  const [searchScope, setSearchScope] = useState<SearchScope>('materials')
+  const { go } = useSite()
+  const opening = useOpening()
+  const tour = useRef<HTMLElement>(null)
+  const [scope, choose] = useState<SearchScope>('materials')
   const [query, setQuery] = useState('')
-  const [activeStepIndex, setActiveStepIndex] = useState(0)
-  const [tourPlaying, setTourPlaying] = useState(() => !reducedMotion)
-  const [tourHoverPaused, setTourHoverPaused] = useState(false)
-  const [replayNonce, setReplayNonce] = useState(0)
+  const [focused, setFocus] = useState(false)
+  const composing = useRef(false)
+  const quiet = opening.frozen || focused
+  const ambient = opening.phase === 'ready' && !quiet
+  useBreeze(opening.hero, ambient)
 
-  const seenBefore = preferences[INTRO_PREF_KEY] === '1'
-  const [introPhase, setIntroPhase] = useState<IntroPhase>(() =>
-    seenBefore || reducedMotion ? 'done' : 'playing',
-  )
-
-  const tourSectionRef = useRef<HTMLElement | null>(null)
-  const introTimerRef = useRef<number | null>(null)
-  const stepListRef = useRef<HTMLDivElement | null>(null)
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
-
-  const clearIntroTimer = useCallback(() => {
-    if (introTimerRef.current !== null) {
-      window.clearTimeout(introTimerRef.current)
-      introTimerRef.current = null
-    }
-  }, [])
-
-  const finishIntro = useCallback(() => {
-    clearIntroTimer()
-    setIntroPhase('done')
-    if (preferences[INTRO_PREF_KEY] !== '1') {
-      setPreference(INTRO_PREF_KEY, '1')
-    }
-  }, [clearIntroTimer, preferences, setPreference])
-
-  useEffect(() => {
-    if (reducedMotion) {
-      clearIntroTimer()
-      setIntroPhase('done')
-      setTourPlaying(false)
-    }
-  }, [reducedMotion, clearIntroTimer])
-
-  useEffect(() => {
-    if (introPhase !== 'playing') return
-    clearIntroTimer()
-    introTimerRef.current = window.setTimeout(() => {
-      finishIntro()
-    }, INTRO_DURATION_MS)
-    return clearIntroTimer
-  }, [introPhase, replayNonce, clearIntroTimer, finishIntro])
-
-  useEffect(() => {
-    if (introPhase !== 'playing') return
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        finishIntro()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [introPhase, finishIntro])
-
-  useEffect(() => {
-    if (!tourPlaying || tourHoverPaused || reducedMotion) return
-    const timer = window.setInterval(() => {
-      setActiveStepIndex((prev) => (prev + 1) % TOUR_STEPS.length)
-    }, TOUR_INTERVAL_MS)
-    return () => window.clearInterval(timer)
-  }, [tourPlaying, tourHoverPaused, reducedMotion])
-
-  useEffect(() => {
-    const list = stepListRef.current
-    const activeTab = tabRefs.current[activeStepIndex]
-    if (!list || !activeTab) return
-    if (list.scrollWidth <= list.clientWidth + 1) return
-
-    const targetLeft = Math.max(
-      0,
-      Math.min(
-        activeTab.offsetLeft - (list.clientWidth - activeTab.offsetWidth) / 2,
-        list.scrollWidth - list.clientWidth,
-      ),
-    )
-    list.scrollTo({
-      left: targetLeft,
-      behavior: reducedMotion ? 'auto' : 'smooth',
-    })
-  }, [activeStepIndex, reducedMotion])
-
-  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const trimmed = query.trim()
-    if (searchScope === 'materials') {
-      go('/library', trimmed ? { q: trimmed } : undefined)
-      return
+    if (composing.current) return
+    const q = query.trim() || undefined
+    if (scope === 'materials') go('/library', { q })
+    else go('/practice', { source: '真题', q })
+  }
+
+  function handleScrollToTour(event: MouseEvent<HTMLButtonElement>) {
+    if (event.detail === 0) {
+      tour.current?.querySelector<HTMLElement>('#home-tour-heading')?.focus({preventScroll:true})
     }
-    go('/practice', trimmed ? { source: '真题', q: trimmed } : { source: '真题' })
+    tour.current?.scrollIntoView({behavior: opening.reduced || opening.paused ? 'auto' : 'smooth', block:'start'})
   }
-
-  const handleScrollToTour = () => {
-    tourSectionRef.current?.scrollIntoView({
-      behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'start',
-    })
-  }
-
-  const handleReplayIntro = () => {
-    if (reducedMotion) {
-      window.scrollTo({ top: 0, behavior: 'auto' })
-      notify('已开启减少动画，首页保持静止展示')
-      return
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-    clearIntroTimer()
-    setIntroPhase('idle')
-    window.requestAnimationFrame(() => {
-      setReplayNonce((n) => n + 1)
-      setIntroPhase('playing')
-    })
-  }
-
-  const handleSelectStep = (index: number) => {
-    setActiveStepIndex(index)
-    setTourPlaying(false)
-  }
-
-  const handleStepKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let nextIndex: number | null = null
-    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-      nextIndex = (index + 1) % TOUR_STEPS.length
-    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-      nextIndex = (index - 1 + TOUR_STEPS.length) % TOUR_STEPS.length
-    } else if (event.key === 'Home') {
-      nextIndex = 0
-    } else if (event.key === 'End') {
-      nextIndex = TOUR_STEPS.length - 1
-    }
-    if (nextIndex !== null) {
-      event.preventDefault()
-      handleSelectStep(nextIndex)
-      tabRefs.current[nextIndex]?.focus()
-    }
-  }
-
-  const handleToggleTourPlay = () => {
-    if (reducedMotion) {
-      notify('已开启减少动画，请手动切换步骤')
-      return
-    }
-    setTourPlaying((prev) => !prev)
-  }
-
-  const activeStep = TOUR_STEPS[activeStepIndex] ?? TOUR_STEPS[0]
-  const placeholder =
-    searchScope === 'materials' ? '搜课程、原卷、讲义' : '搜课程、真题、考点'
 
   return (
     <>
       <section
-        className={`home-hero-frame hero${introPhase === 'playing' ? ' home-is-intro' : ''}`}
-        data-replay={replayNonce}
+        className="home-hero-frame hero"
+        ref={opening.hero}
+        data-phase={opening.phase}
+        data-paused={quiet}
+        style={{'--beat': opening.beat + 'ms'} as CSSProperties}
         aria-label="习课会首页搜索"
       >
         <div className="home-hero wrap">
           <div className="home-sky-clip" aria-hidden="true">
             <div className="home-sky-wash" />
             <div className="home-clouds" />
-
-            <div className="home-papers">
-              <PaperSheet variant="left-deep" className="home-paper-l4" />
-              <PaperSheet variant="left-far" className="home-paper-l3" />
-              <PaperSheet variant="left-mid" className="home-paper-l2" />
-              <PaperSheet variant="left-near" className="home-paper-l1" />
-
-              <PaperSheet variant="right-deep" className="home-paper-r4" />
-              <PaperSheet variant="right-far" className="home-paper-r3" />
-              <PaperSheet variant="right-mid" className="home-paper-r2" />
-              <PaperSheet variant="right-near" className="home-paper-r1" />
-            </div>
+            <Papers />
+            {opening.phase === 'intro' && <canvas className="home-ink-canvas" ref={opening.canvas} />}
           </div>
 
-          <div className="home-nav-wrap">
-            <Nav />
-          </div>
+          <div className="home-nav-wrap"><Nav /></div>
 
           <div className="home-hero-core">
             <h1 className="home-brand-heading">
               <Brand className="home-brand-mark" />
               <span className="sr-only">习课会，高校课程资料与真题自习站</span>
             </h1>
-
-            <form
-              className="home-search"
-              role="search"
-              aria-label="检索学习资料与真题"
-              onSubmit={handleSearchSubmit}
-            >
-              <div
-                className="home-scope-group"
-                role="group"
-                aria-label="检索范围"
-              >
-                <button
-                  type="button"
-                  className={`home-scope-btn${searchScope === 'materials' ? ' is-active' : ''}`}
-                  aria-pressed={searchScope === 'materials'}
-                  onClick={() => setSearchScope('materials')}
-                >
-                  资料
-                </button>
-                <button
-                  type="button"
-                  className={`home-scope-btn${searchScope === 'exams' ? ' is-active' : ''}`}
-                  aria-pressed={searchScope === 'exams'}
-                  onClick={() => setSearchScope('exams')}
-                >
-                  真题
-                </button>
+            <form className="home-search" role="search" aria-label="检索学习资料与真题" onSubmit={submit}>
+              <div className="home-scope-group" data-scope={scope} role="group" aria-label="检索范围">
+                {(['materials', 'exams'] as const).map(key =>
+                  <button key={key} type="button" className={'home-scope-btn' + (scope === key ? ' is-active' : '')}
+                    aria-pressed={scope === key} onClick={() => choose(key)}>
+                    {key === 'materials' ? '资料' : '真题'}
+                  </button>
+                )}
               </div>
-
-                <label htmlFor="home-search-query" className="home-search-divider">
-                  <Search aria-hidden="true" size={16} strokeWidth={1.8} />
-                  <span className="sr-only">{searchScope === 'materials' ? '搜索学习资料' : '搜索真题'}</span>
-                </label>
-
-              <input
-                  id="home-search-query"
-                type="search"
-                className="home-search-input"
-                value={query}
-                  maxLength={600}
-                onChange={(event) => setQuery(event.target.value)}
-                onFocus={() => {
-                  if (introPhase === 'playing') finishIntro()
-                }}
-                placeholder={placeholder}
-                aria-label={searchScope === 'materials' ? '搜索学习资料' : '搜索真题'}
-                autoComplete="off"
-              />
-
-              <button
-                type="submit"
-                className="home-search-submit"
-                aria-label="搜索"
-              >
+              <label htmlFor="home-search-query" className="home-search-divider">
+                <Search aria-hidden="true" size={16} strokeWidth={1.8} />
+                <span className="sr-only">{scope === 'materials' ? '搜索学习资料' : '搜索真题'}</span>
+              </label>
+              <div className="home-query">
+                <input id="home-search-query" type="search" className="home-search-input"
+                  value={query} maxLength={600}
+                  onChange={event => setQuery(event.currentTarget.value)}
+                  onFocus={() => setFocus(true)}
+                  onBlur={() => { composing.current = false; setFocus(false) }}
+                  onCompositionStart={() => { composing.current = true }}
+                  onCompositionEnd={() => { composing.current = false }}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' && (composing.current || event.nativeEvent.isComposing || event.keyCode === 229)) {
+                      event.preventDefault()
+                    }
+                  }}
+                  placeholder={scope === 'materials' ? '搜课程、原卷、讲义' : '搜课程、真题、考点'}
+                  aria-label={scope === 'materials' ? '搜索学习资料' : '搜索真题'}
+                  autoComplete="off"
+                />
+                <Hint key={scope} scope={scope} active={ambient && !query} />
+              </div>
+              <button type="submit" className="home-search-submit" aria-label="搜索">
                 <ArrowRight size={19} strokeWidth={2.2} aria-hidden="true" />
               </button>
             </form>
@@ -1182,214 +446,23 @@ export default function Home() {
             </svg>
           </button>
 
-          {introPhase === 'playing' && (
-            <button
-              type="button"
-              className="home-skip-intro"
-              onClick={finishIntro}
-            >
-              跳过入场
-            </button>
+          {opening.phase === 'intro' && (
+            <button type="button" className="home-skip-intro" onClick={opening.finish}>跳过入场</button>
+          )}
+          {opening.phase === 'ready' && !opening.reduced && (
+            <div className="home-playback" role="group" aria-label="首页动画">
+              <button type="button" aria-label="重播开场" title="重播开场" onClick={opening.replay}>
+                <RotateCcw size={16} aria-hidden="true" />
+              </button>
+              <button type="button" aria-label={opening.paused ? '继续背景动画' : '暂停背景动画'}
+                title={opening.paused ? '继续背景动画' : '暂停背景动画'} onClick={opening.togglePause}>
+                {opening.paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+              </button>
+            </div>
           )}
         </div>
       </section>
-
-      <section
-        ref={tourSectionRef}
-        className="home-tour"
-        aria-labelledby="home-tour-heading"
-      >
-        <div className="home-tour-inner wrap">
-          <nav className="home-quick-bar" aria-label="快捷工具入口">
-            <ul className="home-quick-list">
-              {QUICK_TOOLS.map((tool) => {
-                const Icon = tool.icon
-                return (
-                  <li key={tool.path}>
-                    <a className="home-quick-link" href={href(tool.path)}>
-                      <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
-                      <span>{tool.label}</span>
-                    </a>
-                  </li>
-                )
-              })}
-            </ul>
-          </nav>
-
-          <div className="home-tour-head">
-            <div className="home-tour-head-copy">
-              <h2 id="home-tour-heading" className="home-tour-title">
-                学习路径导览
-              </h2>
-              <p className="home-tour-sub">
-                按复习顺序切换步骤，点选可前往对应页面
-              </p>
-            </div>
-
-            <div className="home-tour-controls">
-              <button
-                type="button"
-                className="btn home-control-btn"
-                onClick={handleToggleTourPlay}
-                aria-pressed={tourPlaying && !reducedMotion}
-              >
-                {tourPlaying && !reducedMotion ? (
-                  <>
-                    <Pause size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>暂停引导</span>
-                  </>
-                ) : (
-                  <>
-                    <Play size={15} strokeWidth={2} aria-hidden="true" />
-                    <span>播放引导</span>
-                  </>
-                )}
-              </button>
-
-              <div className="home-step-nav" role="group" aria-label="切换导览步骤">
-                <button
-                  type="button"
-                  className="home-icon-btn"
-                  aria-label="上一步"
-                  onClick={() =>
-                    handleSelectStep(
-                      (activeStepIndex - 1 + TOUR_STEPS.length) % TOUR_STEPS.length,
-                    )
-                  }
-                >
-                  <ChevronLeft size={17} strokeWidth={2} aria-hidden="true" />
-                </button>
-                <span className="home-step-counter" aria-live="polite">
-                  {activeStep.index} / 0{TOUR_STEPS.length}
-                </span>
-                <button
-                  type="button"
-                  className="home-icon-btn"
-                  aria-label="下一步"
-                  onClick={() =>
-                    handleSelectStep((activeStepIndex + 1) % TOUR_STEPS.length)
-                  }
-                >
-                  <ChevronRight size={17} strokeWidth={2} aria-hidden="true" />
-                </button>
-              </div>
-
-              <button
-                type="button"
-                className="btn home-control-btn"
-                onClick={handleReplayIntro}
-              >
-                <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
-                <span>重放入场</span>
-              </button>
-            </div>
-          </div>
-
-          <div
-            className="home-tour-stage"
-            onMouseEnter={() => setTourHoverPaused(true)}
-            onMouseLeave={() => setTourHoverPaused(false)}
-            onFocus={() => setTourHoverPaused(true)}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) {
-                setTourHoverPaused(false)
-              }
-            }}
-          >
-            <div
-              ref={stepListRef}
-              className="home-step-list"
-              role="tablist"
-              aria-label="五步学习路径"
-            >
-              {TOUR_STEPS.map((step, index) => {
-                const isActive = index === activeStepIndex
-                return (
-                  <button
-                    key={step.id}
-                    ref={(el) => {
-                      tabRefs.current[index] = el
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`home-tab-${step.id}`}
-                    aria-selected={isActive}
-                    aria-controls="home-tour-panel"
-                    tabIndex={isActive ? 0 : -1}
-                    className={`home-step-item${isActive ? ' is-active' : ''}`}
-                    onClick={() => handleSelectStep(index)}
-                    onKeyDown={(event) => handleStepKeyDown(event, index)}
-                  >
-                    <span className="home-step-num" aria-hidden="true">
-                      {step.index}
-                    </span>
-                    <span className="home-step-body">
-                      <span className="home-step-name">{step.title}</span>
-                      <span className="home-step-desc">{step.summary}</span>
-                    </span>
-                    {isActive && tourPlaying && !tourHoverPaused && !reducedMotion && (
-                      <span
-                        key={`${step.id}-progress`}
-                        className="home-step-progress"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-
-            <div
-              id="home-tour-panel"
-              role="tabpanel"
-              aria-labelledby={`home-tab-${activeStep.id}`}
-              className="panel home-preview-panel"
-            >
-              <div className="home-preview-bar">
-                <div className="home-preview-dots" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <span className="home-preview-route">
-                  {activeStep.index} {activeStep.routeTitle}
-                </span>
-                <a className="btn primary home-preview-cta" href={href(activeStep.path)}>
-                  <span>{activeStep.actionLabel}</span>
-                  <ArrowRight size={15} strokeWidth={2.1} aria-hidden="true" />
-                </a>
-              </div>
-
-              <div className="home-preview-canvas">
-                <div key={activeStep.id} className="home-schematic-wrap">
-                  <StepSchematic stepId={activeStep.id} />
-                </div>
-              </div>
-
-              <div className="home-preview-foot">
-                <p className="home-preview-note">{activeStep.summary}</p>
-                <div className="home-preview-links">
-                  {activeStep.secondaryPath && activeStep.secondaryLabel && (
-                    <a
-                      className="text-link home-secondary-link"
-                      href={href(activeStep.secondaryPath, activeStep.secondaryParams)}
-                    >
-                      {activeStep.secondaryLabel}
-                    </a>
-                  )}
-                  <a
-                    className="btn home-mobile-cta"
-                    href={href(activeStep.path)}
-                  >
-                    <span>{activeStep.actionLabel}</span>
-                    <ArrowRight size={15} strokeWidth={2.1} aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Tour sectionRef={tour} reducedMotion={opening.reduced} onReplay={opening.replay} />
     </>
   )
 }

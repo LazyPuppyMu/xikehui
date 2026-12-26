@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { href, parseRoute, viewTitle, type Query } from './routes'
 import { parseLocal, toggleId, validateCatalog, type LocalState } from './model'
 import data from '../data/catalog.json'
@@ -47,7 +47,7 @@ function useAppState() {
     }
   }, [])
   useEffect(() => { document.title = '习课会 · ' + viewTitle(route) }, [route])
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.motion = state.preferences.motion === 'reduce' ? 'reduce' : 'system'
   }, [state.preferences.motion])
 

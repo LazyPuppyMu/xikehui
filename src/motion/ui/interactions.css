@@ -1,0 +1,513 @@
+/* 习课会 · 内页与导航「日常交互动效」
+   接入：在所有样式之后 import './motion/ui/interactions.css'（纯 CSS，无 JS、无依赖）。
+   时序取自 docs/motion/motion-spec.json 的 ui / ease。只动 opacity、translate、scale、rotate
+   等不影响布局的属性；不改首页 .home-*；不使用 * 级 transition。
+   减少动画：base.css 已对系统偏好与 html[data-motion=reduce] 全局清零 transition/animation，
+   本文件所有动画都以「静止样式即终态」编写（fill-mode: backwards），文末再补 ::backdrop 等伪元素。
+   新特性（@starting-style、allow-discrete、linear()、:has、interpolate-size）不支持时自动退化为即时切换。 */
+
+:root {
+  --xm-press: 120ms;
+  --xm-filter: 160ms;
+  --xm-hover: 180ms;
+  --xm-scope: 200ms;
+  --xm-search: 250ms;
+  --xm-glow: 280ms;
+  --xm-veil: 180ms;
+  --xm-dialog: 220ms;
+  --xm-drawer: 240ms;
+  --xm-grid: 180ms;
+  --xm-expand: 350ms;
+  --xm-close: 160ms;
+  --xm-route: 180ms;
+  --xm-enter: cubic-bezier(.22, 1, .36, 1);
+  --xm-modal: cubic-bezier(.22, .8, .18, 1);
+  --xm-out: cubic-bezier(.4, 0, 1, 1);
+}
+
+/* ---------- 公共关键帧 ---------- */
+@keyframes xm-route { from { opacity: .55; translate: 0 5px; } }
+@keyframes xm-slide { from { translate: 0 5px; } }
+@keyframes xm-rise { from { opacity: 0; translate: 0 var(--xm-rise, 6px); } }
+@keyframes xm-drop { from { opacity: 0; translate: 0 -4px; } }
+@keyframes xm-pop { from { opacity: 0; scale: .85; } }
+@keyframes xm-seat { 0% { scale: .95; } 60% { scale: 1.015; } 100% { scale: 1; } }
+@keyframes xm-line { from { opacity: 0; scale: .2 1; } }
+@keyframes xm-flip { from { rotate: -180deg; } }
+@keyframes xm-check { from { stroke-dashoffset: 24; } }
+@keyframes xm-tick-pop { 0% { scale: .84; } 60% { scale: 1.08; } 100% { scale: 1; } }
+@keyframes xm-water { from { opacity: .18; translate: 12px 0; } }
+
+/* 列表错峰序号（只给前 8 个，后续直接出现） */
+:is(.chr-drawer-list, .chr-drawer-tools, .chr-help-list, .res-grid, .a3-question-list,
+  .study-q-list, .study-topic-grid, .study-note-list, .a3-builder-editor) > :nth-child(2) { --xm-i: 1; }
+:is(.chr-drawer-list, .chr-drawer-tools, .chr-help-list, .res-grid, .a3-question-list,
+  .study-q-list, .study-topic-grid, .study-note-list, .a3-builder-editor) > :nth-child(3) { --xm-i: 2; }
+:is(.chr-drawer-list, .chr-drawer-tools, .chr-help-list, .res-grid, .a3-question-list,
+  .study-q-list, .study-topic-grid, .study-note-list, .a3-builder-editor) > :nth-child(4) { --xm-i: 3; }
+:is(.chr-drawer-list, .chr-drawer-tools, .chr-help-list, .res-grid, .a3-question-list,
+  .study-q-list, .study-topic-grid, .study-note-list, .a3-builder-editor) > :nth-child(5) { --xm-i: 4; }
+:is(.chr-drawer-list, .chr-drawer-tools, .chr-help-list, .res-grid, .a3-question-list,
+  .study-q-list, .study-topic-grid, .study-note-list, .a3-builder-editor) > :nth-child(6) { --xm-i: 5; }
+:is(.chr-drawer-list, .a3-builder-editor) > :nth-child(7) { --xm-i: 6; }
+:is(.chr-drawer-list, .a3-builder-editor) > :nth-child(8) { --xm-i: 7; }
+
+/* ---------- 1. 路由进入：页头与内容各一次极轻过渡 ----------
+   Page 随路由重挂才播放；查询参数变化不重挂，因此切筛选不会整页重放。
+   .xkh-right 内的搜索框有 backdrop-filter，父级只做位移、不动透明度，避免玻璃质感闪断。 */
+.xkh-head-copy { animation: xm-route var(--xm-route) var(--xm-enter) backwards; }
+.xkh-right { animation: xm-slide var(--xm-route) var(--xm-enter) 40ms backwards; }
+.xkh-content { animation: xm-route var(--xm-route) var(--xm-enter) 60ms backwards; }
+.xkh-watermark { animation: xm-water 560ms var(--xm-enter) backwards; }
+
+/* ---------- 2. 主导航 ---------- */
+.chr-nav-link,
+.chr-ai-link {
+  transition: background-color var(--xm-hover) ease, color var(--xm-hover) ease, scale var(--xm-press) ease-out;
+}
+.chr-nav-link:active,
+.chr-ai-link:active { scale: .965; }
+/* 切栏目：当前项像墨色注入，180 ms，一次 */
+.chr-nav-link.is-active { animation: xm-ink-nav var(--xm-hover) var(--xm-enter) backwards; }
+.chr-ai-link.is-active { animation: xm-ink-ai var(--xm-hover) var(--xm-enter) backwards; }
+@keyframes xm-ink-nav { from { background-color: rgba(255, 255, 255, .45); color: #142742; } }
+@keyframes xm-ink-ai { from { background-color: rgba(217, 107, 26, .11); color: #832e05; } }
+
+.chr-icon-btn {
+  transition: background-color var(--xm-hover) ease, border-color var(--xm-hover) ease,
+    color var(--xm-hover) ease, scale var(--xm-press) ease-out;
+}
+.chr-icon-btn > svg { transition: translate var(--xm-hover) var(--xm-enter); }
+.chr-login-btn {
+  transition: background-color var(--xm-hover) ease, box-shadow var(--xm-hover) ease, scale var(--xm-press) ease-out;
+}
+.chr-dialog-close {
+  transition: background-color .15s ease, color .15s ease, scale var(--xm-press) ease-out;
+}
+.chr-dialog-close > svg { transition: rotate var(--xm-dialog) var(--xm-enter); }
+.chr-icon-btn:active,
+.chr-dialog-close:active { scale: .92; }
+.chr-login-btn:active { scale: .97; }
+
+.chr-drawer-link,
+.chr-drawer-action,
+.chr-help-link {
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, scale var(--xm-press) ease-out;
+}
+.chr-drawer-link:active,
+.chr-drawer-action:active,
+.chr-help-link:active { scale: .985; }
+.chr-drawer-icon,
+.chr-help-arrow { transition: translate var(--xm-hover) var(--xm-enter), color .15s ease; }
+
+@media (hover: hover) and (pointer: fine) {
+  .chr-icon-btn:hover > svg { translate: 0 -1px; }
+  .chr-dialog-close:hover > svg { rotate: 90deg; }
+  .chr-help-link:hover .chr-help-arrow { translate: 3px 0; }
+  :is(.chr-drawer-link, .chr-drawer-action):hover .chr-drawer-icon { translate: 0 -1px; }
+}
+
+/* ---------- 3. 分享 / 帮助 / 手机菜单：原生 dialog 进出 ----------
+   保留 showModal()/close()、Esc 与归焦；关闭后只做 160 ms 视觉退场，
+   退场期间 pointer-events:none，不挡后续点击；快速连开会从当前值反向过渡。 */
+.chr-dialog {
+  transition: opacity var(--xm-veil) ease-out, translate var(--xm-dialog) var(--xm-modal),
+    scale var(--xm-dialog) var(--xm-modal);
+}
+.chr-dialog:not([open]) {
+  opacity: 0;
+  translate: 0 8px;
+  scale: .985;
+  pointer-events: none;
+  transition: opacity var(--xm-close) var(--xm-out), translate var(--xm-close) var(--xm-out),
+    scale var(--xm-close) var(--xm-out);
+}
+.chr-dialog::backdrop { transition: opacity var(--xm-veil) ease-out; }
+.chr-dialog:not([open])::backdrop {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--xm-close) var(--xm-out);
+}
+/* 只有支持 overlay 的浏览器才保留顶层退场，避免退场帧落回文档流 */
+@supports (overlay: auto) {
+  .chr-dialog:not([open]) {
+    transition: opacity var(--xm-close) var(--xm-out), translate var(--xm-close) var(--xm-out),
+      scale var(--xm-close) var(--xm-out), overlay var(--xm-close) allow-discrete,
+      display var(--xm-close) allow-discrete;
+  }
+  .chr-dialog:not([open])::backdrop {
+    transition: opacity var(--xm-close) var(--xm-out), overlay var(--xm-close) allow-discrete,
+      display var(--xm-close) allow-discrete;
+  }
+}
+/* 菜单从导航条处轻落下 */
+.chr-dialog-menu { transform-origin: 50% 0; }
+.chr-dialog-menu[open] { transition-duration: var(--xm-veil), var(--xm-drawer), var(--xm-drawer); }
+.chr-dialog-menu:not([open]) { translate: 0 -10px; scale: .99; }
+
+@starting-style {
+  .chr-dialog[open] { opacity: 0; translate: 0 8px; scale: .985; }
+  .chr-dialog-menu[open] { translate: 0 -10px; scale: .99; }
+  .chr-dialog[open]::backdrop { opacity: 0; }
+}
+
+/* 手机：分享与帮助从下方 16 px 浮入 */
+@media (max-width: 600px) {
+  .chr-dialog:not(.chr-dialog-menu)[open] { transition-duration: var(--xm-veil), var(--xm-drawer), var(--xm-drawer); }
+  .chr-dialog:not(.chr-dialog-menu):not([open]) { translate: 0 16px; scale: 1; }
+  @starting-style {
+    .chr-dialog:not(.chr-dialog-menu)[open] { translate: 0 16px; scale: 1; }
+  }
+}
+
+/* 弹窗内容错峰：dialog 由 display:none 打开时才重播 */
+.chr-dialog :is(.chr-drawer-list, .chr-help-list) > * {
+  --xm-rise: 4px;
+  animation: xm-rise var(--xm-scope) var(--xm-enter) backwards;
+  animation-delay: calc(50ms + var(--xm-i, 0) * 18ms);
+}
+.chr-dialog .chr-drawer-tools > * {
+  --xm-rise: 4px;
+  animation: xm-rise var(--xm-scope) var(--xm-enter) backwards;
+  animation-delay: calc(170ms + var(--xm-i, 0) * 18ms);
+}
+.chr-dialog :is(.chr-drawer-foot, .chr-help-foot) {
+  --xm-rise: 4px;
+  animation: xm-rise var(--xm-scope) var(--xm-enter) 200ms backwards;
+}
+
+/* 分享：复制成功的对勾以墨线画出，状态条轻落 */
+.chr-share-input { transition: border-color var(--xm-search) ease, background-color var(--xm-search) ease; }
+.chr-share-input:focus { border-color: #9dbde0; background-color: #fff; }
+.chr-share-copy-btn .lucide-check path {
+  stroke-dasharray: 24;
+  animation: xm-check 260ms ease-out backwards;
+}
+
+/* ---------- 4. 内页搜索 ---------- */
+.xkh-search { transition: box-shadow var(--xm-glow) ease, border-color var(--xm-search) ease; }
+.xkh-search label { transition: color var(--xm-search) ease; }
+.xkh-search label > svg { transition: rotate var(--xm-search) var(--xm-enter), scale var(--xm-search) var(--xm-enter); }
+.xkh-search:focus-within label { color: var(--blue); }
+.xkh-search:focus-within label > svg { rotate: -12deg; scale: 1.06; }
+.xkh-search input::placeholder { transition: opacity var(--xm-search) ease; }
+.xkh-search input:focus::placeholder { opacity: .55; }
+/* 有字可提交时，按钮略加深阴影提示「可以搜了」 */
+.xkh-search:has(input:not(:placeholder-shown)) .xkh-submit {
+  box-shadow: 0 6px 14px #1a477e33, inset 0 1px 4px #ffffff4a;
+}
+.xkh-clear {
+  animation: xm-pop var(--xm-filter) var(--xm-enter) backwards;
+  transition: color var(--xm-hover) ease, scale var(--xm-press) ease-out;
+}
+.xkh-clear > svg { transition: rotate var(--xm-hover) var(--xm-enter); }
+.xkh-clear:active { scale: .88; }
+@media (hover: hover) and (pointer: fine) {
+  .xkh-clear:hover { color: var(--ink); }
+  .xkh-clear:hover > svg { rotate: 90deg; }
+}
+
+/* ---------- 5. 页签、分段、子导航 ---------- */
+:is(.subnav, .segmented, .study-seg) > .active { animation: xm-seat var(--xm-scope) var(--xm-enter) backwards; }
+.tabs > .active::after { animation: xm-line var(--xm-scope) var(--xm-enter) backwards; }
+.res-tab-btn { position: relative; }
+.res-tab-btn::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: #5489bd;
+  opacity: 0;
+  scale: .2 1;
+  pointer-events: none;
+  transition: opacity var(--xm-filter) ease, scale var(--xm-scope) var(--xm-enter);
+}
+.res-tab-btn.active::after { opacity: 1; scale: 1 1; }
+.res-tab-count { transition: background-color var(--xm-filter) ease, border-color var(--xm-filter) ease, color var(--xm-filter) ease; }
+
+/* ---------- 6. 侧栏筛选：选中时一笔蓝色「墨痕」竖起 ---------- */
+:is(.res-filter-item, .a3-filter-item, .study-course-btn, .study-vault-link, .sup-side-btn,
+  .res-year-btn, .a3-topic-chip, .study-filter-chip, .a3-preset-btn, .a3-q-tag-topic, .study-topic-chip) {
+  transition: background-color var(--xm-filter) ease, border-color var(--xm-filter) ease,
+    color var(--xm-filter) ease, box-shadow var(--xm-filter) ease, scale var(--xm-press) ease-out;
+}
+:is(.res-filter-item, .a3-filter-item, .study-course-btn, .study-vault-link, .sup-side-btn,
+  .res-year-btn, .a3-topic-chip, .study-filter-chip, .a3-preset-btn, .a3-q-tag-topic, .study-topic-chip):not(:disabled):active {
+  scale: .97;
+}
+:is(.res-filter-item, .a3-filter-item, .study-course-btn, .study-vault-link, .sup-side-btn) { position: relative; }
+:is(.res-filter-item, .a3-filter-item, .study-course-btn, .study-vault-link, .sup-side-btn)::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 3px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 3px;
+  background: var(--blue);
+  opacity: 0;
+  scale: 1 0;
+  pointer-events: none;
+  transition: opacity var(--xm-filter) ease, scale var(--xm-scope) var(--xm-enter);
+}
+:is(.res-filter-item, .a3-filter-item, .study-course-btn, .study-vault-link, .sup-side-btn).active::before {
+  opacity: 1;
+  scale: 1 1;
+}
+/* 手机端这些项变为横向胶囊，不画竖痕 */
+@media (max-width: 860px) {
+  :is(.study-course-btn, .study-vault-link)::before { display: none; }
+}
+@media (max-width: 820px) {
+  .sup-side-list-horizontal .sup-side-btn::before { display: none; }
+}
+:is(.res-filter-item, .a3-filter-item, .study-course-btn) > :first-child {
+  transition: translate var(--xm-hover) var(--xm-enter);
+}
+:is(.res-filter-item-count, .a3-filter-count, .study-course-count, .study-vault-count) {
+  transition: color var(--xm-filter) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.res-filter-item, .a3-filter-item, .study-course-btn):not(.active):hover > :first-child { translate: 2px 0; }
+}
+/* 胶囊与年份：选中时轻轻「落座」 */
+:is(.res-year-btn, .a3-topic-chip, .study-filter-chip, .a3-preset-btn).active {
+  animation: xm-seat var(--xm-scope) var(--xm-enter) backwards;
+}
+
+/* 已选条件胶囊出现、移除与清空 */
+:is(.res-chip, .a3-active-pill) { animation: xm-pop var(--xm-filter) var(--xm-enter) backwards; }
+.res-chip-remove > svg { transition: rotate var(--xm-hover) var(--xm-enter); }
+:is(.res-clear-link, .res-sidebar-clear, .study-reset-btn) > svg { transition: rotate 420ms var(--xm-enter); }
+@media (hover: hover) and (pointer: fine) {
+  .res-chip-remove:hover > svg { rotate: 90deg; }
+  :is(.res-clear-link, .res-sidebar-clear, .study-reset-btn):hover > svg { rotate: -360deg; }
+}
+
+/* 勾选：方框轻弹 + 文字下方像荧光笔划出一道重点（仅在状态变化时过渡） */
+:is(.res-checkbox, .study-check-item input[type="checkbox"]):checked:focus {
+  animation: xm-tick-pop var(--xm-scope) var(--xm-enter);
+}
+:is(.res-checkbox-label > span, .study-check-item > :not(input)) {
+  background: linear-gradient(transparent 62%, rgba(150, 196, 240, .4) 62%, rgba(150, 196, 240, .4) 94%, transparent 94%)
+    no-repeat 0 0 / 0% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size var(--xm-glow) var(--xm-enter);
+}
+:is(.res-checkbox-label:has(:checked) > span, .study-check-item:has(input:checked) > :not(input)) {
+  background-size: 100% 100%;
+}
+
+/* 开关：按住时圆钮拉长，松开回弹 */
+.sup-switch { transition: background-color 220ms ease, border-color 220ms ease; }
+.sup-switch::after { transition: transform 240ms var(--xm-enter), width var(--xm-filter) var(--xm-enter); }
+.sup-switch:not(:disabled):active::after { width: 26px; }
+.sup-switch[aria-checked="true"]:not(:disabled):active::after { transform: translateX(18px); }
+
+/* ---------- 7. 题卡：收藏、入卷、答案 ---------- */
+.a3-q-action-btn,
+.study-inline-btn {
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease,
+    scale var(--xm-press) ease-out, box-shadow 0s;
+}
+.a3-q-action-btn:not(:disabled):active,
+.study-inline-btn:not(:disabled):active { scale: .95; }
+/* 进入选中态时只扩散一圈淡蓝涟漪（仅在状态变化时触发，挂载与悬停不会重播；取消时即时复位） */
+.a3-q-action-btn:not(.active),
+.study-inline-btn:not(.active) { box-shadow: 0 0 0 0 rgba(49, 100, 151, .3); }
+.a3-q-action-btn.active,
+.study-inline-btn.active {
+  box-shadow: 0 0 0 7px rgba(49, 100, 151, 0);
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease,
+    scale var(--xm-press) ease-out, box-shadow 460ms var(--xm-enter);
+}
+/* 收藏书签：0.94 → 1.08 → 静止 1.04（同一 svg 元素，靠过渡触发） */
+:is(.a3-q-action-btn, .study-inline-btn) > svg { transition: scale var(--xm-close) ease; }
+:is(.a3-q-action-btn, .study-inline-btn).active > svg {
+  scale: 1.04;
+  transition: scale 240ms cubic-bezier(.34, 1.56, .64, 1);
+  transition: scale 240ms linear(0, -1.5 30%, 2 65%, 1);
+}
+.a3-q-action-btn .lucide-check path {
+  stroke-dasharray: 24;
+  animation: xm-check 240ms ease-out backwards;
+}
+/* 已入卷的题卡边框保持一抹蓝 */
+.a3-q-card:has(.a3-q-actions > .a3-q-action-btn.active:first-child) { border-color: #b9d1ea; }
+
+/* 题卡由 .a3-answer-reveal 控制双向过渡，这里只处理条件挂载的内容。 */
+:is(.study-answer-box, .study-accordion-body, .sup-faq-body,
+  .study-confirm-bar, .chr-share-status, .study-error-text) {
+  animation: xm-drop var(--xm-scope) var(--xm-enter) backwards;
+}
+
+/* 展开按钮：换成向上箭头时翻转一次 */
+:is(.a3-summary-toggle, .a3-mobile-filter-btn, .res-mobile-toggle)[aria-expanded="true"] > svg:last-child,
+.a3-q-toggle-btn[aria-expanded="true"] > svg:first-child {
+  animation: xm-flip var(--xm-drawer) var(--xm-enter);
+}
+.a3-q-toggle-btn { transition: border-color .15s ease, background-color .15s ease, scale var(--xm-press) ease-out; }
+.a3-q-toggle-btn:active { scale: .97; }
+:is(.study-accordion-icon, .sup-faq-chevron, .chr-footer-chevron) {
+  transition: transform var(--xm-drawer) var(--xm-enter), color var(--xm-filter) ease;
+}
+
+/* ---------- 8. 组卷结构 ---------- */
+/* 编辑区打开：顶部细线自左向右画出后隐去，各块错峰落位 */
+.a3-builder-editor { position: relative; }
+.a3-builder-editor::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 1px;
+  background: var(--blue);
+  transform-origin: 0 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: xm-rule 460ms var(--xm-enter);
+}
+@keyframes xm-rule {
+  0% { opacity: 1; scale: 0 1; }
+  60% { opacity: 1; scale: 1 1; }
+  100% { opacity: 0; scale: 1 1; }
+}
+.a3-builder-editor > * {
+  --xm-rise: 5px;
+  animation: xm-rise 240ms var(--xm-enter) backwards;
+  animation-delay: calc(30ms + var(--xm-i, 0) * 20ms);
+}
+.a3-struct-row { animation: xm-drop var(--xm-scope) var(--xm-enter) backwards; }
+
+.a3-stepper { transition: border-color var(--xm-search) ease, box-shadow var(--xm-glow) ease; }
+.a3-stepper:focus-within { border-color: #8fb3d8; box-shadow: 0 0 0 3px rgba(49, 100, 151, .12); }
+.a3-stepper-btn > svg { transition: scale var(--xm-press) ease-out; }
+.a3-stepper-btn:not(:disabled):active { background: #d9e7f5; }
+.a3-stepper-btn:not(:disabled):active > svg { scale: .78; }
+:is(.a3-kind-input, .a3-draft-textarea) {
+  transition: border-color var(--xm-search) ease, background-color var(--xm-search) ease, box-shadow var(--xm-glow) ease;
+}
+:is(.a3-kind-input, .a3-draft-textarea):focus { box-shadow: 0 0 0 3px rgba(49, 100, 151, .12); }
+:is(.study-input, .study-select, .study-textarea) {
+  transition: border-color var(--xm-search) ease, box-shadow var(--xm-glow) ease;
+}
+.a3-draft-counter { transition: color var(--xm-filter) ease; }
+
+/* ---------- 9. 学习库与支持页 ---------- */
+.study-note-editor { animation: xm-rise var(--xm-scope) var(--xm-enter) backwards; }
+:is(.study-topic-arrow, .sup-quick-top > svg, .res-card-link > svg, .sup-inline-link > svg:last-child) {
+  transition: translate var(--xm-hover) var(--xm-enter);
+}
+@media (hover: hover) and (pointer: fine) {
+  .study-topic-card:hover .study-topic-arrow,
+  .sup-quick-item:hover .sup-quick-top > svg,
+  .res-card-link:hover > svg,
+  .sup-inline-link:hover > svg:last-child { translate: 3px 0; }
+}
+
+/* ---------- 10. 结果列表：首批最多 6 张每张错 20 ms，后续直接出现 ---------- */
+:is(.res-grid, .a3-question-list, .study-q-list, .study-topic-grid, .study-note-list) > :nth-child(-n+6) {
+  animation: xm-rise var(--xm-grid) var(--xm-enter) backwards;
+  animation-delay: calc(var(--xm-i, 0) * 20ms);
+}
+/* 资料卡悬停：封面纸页微抬并偏转，呼应首页纸张 */
+.res-paper,
+.res-screen-play { transition: translate var(--xm-glow) var(--xm-enter), rotate var(--xm-glow) var(--xm-enter), scale var(--xm-glow) var(--xm-enter); }
+@media (hover: hover) and (pointer: fine) {
+  .res-card:hover .res-paper { translate: 0 -3px; rotate: -2deg; }
+  .res-card:hover .res-screen-play { scale: 1.08; }
+}
+
+/* ---------- 11. 手机筛选面板与页脚分组展开 ---------- */
+@media (max-width: 860px) {
+  .res-sidebar.is-open,
+  .study-sidebar-body:not(.study-collapsed-mobile) {
+    transition: opacity var(--xm-scope) ease, translate var(--xm-drawer) var(--xm-enter);
+  }
+  @starting-style {
+    .res-sidebar.is-open,
+    .study-sidebar-body:not(.study-collapsed-mobile) { opacity: 0; translate: 0 -6px; }
+  }
+}
+@media (max-width: 768px) {
+  .a3-sidebar:not(.a3-sidebar-collapsed) {
+    transition: opacity var(--xm-scope) ease, translate var(--xm-drawer) var(--xm-enter);
+  }
+  @starting-style {
+    .a3-sidebar:not(.a3-sidebar-collapsed) { opacity: 0; translate: 0 -6px; }
+  }
+}
+@media (max-width: 640px) {
+  .chr-footer-links { transition: opacity var(--xm-scope) ease, translate var(--xm-drawer) var(--xm-enter); }
+  @starting-style {
+    .chr-footer-links { opacity: 0; translate: 0 -4px; }
+  }
+}
+
+/* ---------- 12. 空库插画：纸片从文件夹里展开一次，墨点落下后静止 ---------- */
+.xkh-sheets > ellipse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xm-shade 520ms var(--xm-enter) backwards;
+}
+.xkh-sheets > path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xm-blob 600ms var(--xm-enter) backwards;
+}
+/* 文件夹前后片 + 白色标签线 */
+.xkh-sheets > g > path:nth-of-type(-n+3) { animation: xm-fold 380ms var(--xm-enter) 40ms backwards; }
+/* 两张纸只用 translate，与 SVG 自带的 rotate 属性叠加而不覆盖 */
+.xkh-sheets > g > g:nth-of-type(1) { --xm-dx: 5px; --xm-dy: 16px; animation: xm-sheet 620ms var(--xm-enter) 150ms backwards; }
+.xkh-sheets > g > g:nth-of-type(2) { --xm-dx: -5px; --xm-dy: 20px; animation: xm-sheet 620ms var(--xm-enter) 220ms backwards; }
+.xkh-sheets > g > path:nth-of-type(4) { animation: xm-spark 420ms ease-out 520ms backwards; }
+.xkh-sheets > g > circle {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: xm-ink 560ms var(--xm-enter) 440ms backwards;
+}
+@keyframes xm-shade { from { opacity: 0; scale: .6 1; } }
+@keyframes xm-blob { from { opacity: 0; scale: .9; } }
+@keyframes xm-fold { from { opacity: 0; translate: 0 6px; } }
+@keyframes xm-sheet {
+  0% { opacity: 0; translate: var(--xm-dx) var(--xm-dy); }
+  35% { opacity: 1; }
+  100% { opacity: 1; translate: 0 0; }
+}
+@keyframes xm-spark { from { opacity: 0; } }
+@keyframes xm-ink {
+  0% { opacity: 0; translate: 0 -12px; scale: 1; }
+  55% { opacity: 1; translate: 0 0; scale: 1; }
+  72% { scale: 1.25 .78; }
+  100% { scale: 1; }
+}
+.xkh-empty > :is(h2, p, .xkh-empty-actions) { animation: xm-route 260ms var(--xm-enter) backwards; }
+.xkh-empty > h2 { animation-delay: 120ms; }
+.xkh-empty > p { animation-delay: 160ms; }
+.xkh-empty > .xkh-empty-actions { animation-delay: 200ms; }
+
+/* ---------- 13. Toast：出现时轻浮起 ---------- */
+.xkh-toast:not(:empty) { animation: xm-toast 200ms var(--xm-enter) backwards; }
+@keyframes xm-toast { from { opacity: 0; translate: 0 10px; scale: .98; } }
+
+/* ---------- 14. 减少动画：伪元素与 dialog 本体也即时到终态 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .chr-dialog,
+  .chr-dialog::backdrop,
+  .xkh-search input::placeholder {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+html[data-motion="reduce"] .chr-dialog,
+html[data-motion="reduce"] .chr-dialog::backdrop,
+html[data-motion="reduce"] .xkh-search input::placeholder {
+  transition: none !important;
+  animation: none !important;
+}

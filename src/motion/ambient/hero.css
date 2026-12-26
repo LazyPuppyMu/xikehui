@@ -1,0 +1,862 @@
+/* =====================================================================
+   习课会 · 首屏后半程入场 + 日常空气层 + 搜索交互编舞
+   ---------------------------------------------------------------------
+   接入：在 home.css 之后 `import '../motion/ambient/hero.css'`。
+   契约（由页面脚本维护，本文件只读）：
+     .home-hero-frame[data-phase="intro" | "return" | "ready"]
+     .home-hero-frame { --beat: 1ms | 0.625ms }      仅 intro 使用
+     .home-hero-frame { --wind-x / --wind-y: -6px..6px }  装饰视差
+     .home-hero-frame[data-paused="true"]           冻结全部动画
+     .home-scope-group[data-scope="materials" | "exams"]
+   变换分工（互不覆盖）：
+     .home-paper        transform = 入场        translate = 风（视差）
+     .home-paper-card   transform = 原始倾角    translate/rotate = 呼吸漂浮
+     .home-clouds       opacity/scale = 入场    translate = 风
+     云层伪元素          transform = 日常漂移
+     品牌字形 <path>     只用 opacity / stroke-width / translate（保留 SVG transform 属性）
+   intro 的所有关键帧终点都等于静态样式，4800 拍后与 ready 完全一致。
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   0. 共享参数
+   --------------------------------------------------------------------- */
+
+.home-hero-frame {
+  --xkh-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --xkh-modal: cubic-bezier(0.22, 0.8, 0.18, 1);
+  --xkh-settle: cubic-bezier(0.45, 0, 0.35, 1);
+  --xkh-breath: cubic-bezier(0.37, 0, 0.63, 1);
+  --cloud-amp: 1;
+  --scope-pad: 2px;
+  --scope-gap: 2px;
+}
+
+.home-hero-frame[data-phase="intro"] {
+  --b: var(--beat, 1ms);
+}
+
+/* ---------------------------------------------------------------------
+   1. 空气层：三层错峰云 + 风
+   --------------------------------------------------------------------- */
+
+/* 云甲板整体随风反向轻移，远处惯性更长 */
+.home-clouds {
+  transform-origin: 50% 42%;
+  translate: calc(var(--wind-x, 0px) * -0.3) calc(var(--wind-y, 0px) * -0.2);
+  transition: translate 560ms var(--xkh-enter);
+  will-change: transform;
+}
+
+/* 远层云岸 · 60 s 往返 */
+.home-clouds::before,
+.home-clouds::after,
+.home-sky-wash::before,
+.home-sky-wash::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.home-clouds::before {
+  inset: -4% -8%;
+  background:
+    radial-gradient(ellipse 30% 12% at 10% 24%, rgba(255, 255, 255, 0.2), transparent 72%),
+    radial-gradient(ellipse 24% 9% at 88% 34%, rgba(255, 255, 255, 0.16), transparent 72%),
+    radial-gradient(ellipse 42% 15% at 20% 97%, rgba(255, 255, 255, 0.3), transparent 74%),
+    radial-gradient(ellipse 40% 14% at 82% 99%, rgba(255, 255, 255, 0.27), transparent 74%);
+  animation: xkh-drift-bank 30s var(--xkh-breath) -12s infinite alternate both;
+  will-change: transform;
+}
+
+/* 近层碎云 · 22 s 往返，与远层反向，靠两翼与下沿，避开字标中轴 */
+.home-clouds::after {
+  top: 40%;
+  bottom: -4%;
+  left: -8%;
+  right: -8%;
+  background:
+    radial-gradient(ellipse 17% 13% at 6% 52%, rgba(255, 255, 255, 0.26), transparent 70%),
+    radial-gradient(ellipse 12% 9% at 15% 38%, rgba(255, 255, 255, 0.17), transparent 70%),
+    radial-gradient(ellipse 16% 12% at 94% 34%, rgba(255, 255, 255, 0.24), transparent 70%),
+    radial-gradient(ellipse 11% 8% at 86% 22%, rgba(255, 255, 255, 0.15), transparent 70%),
+    radial-gradient(ellipse 22% 12% at 64% 82%, rgba(255, 255, 255, 0.2), transparent 72%),
+    radial-gradient(ellipse 18% 10% at 34% 90%, rgba(255, 255, 255, 0.18), transparent 72%);
+  animation: xkh-drift-near 11s var(--xkh-breath) -4s infinite alternate both;
+  will-change: transform;
+}
+
+/* 高空卷云 · 34 s 往返，只占上部，纹理更小 */
+.home-sky-wash::after {
+  top: -2%;
+  left: -8%;
+  right: -8%;
+  height: 34%;
+  background:
+    radial-gradient(ellipse 30% 7% at 24% 34%, rgba(255, 255, 255, 0.2), transparent 70%),
+    radial-gradient(ellipse 20% 5% at 32% 48%, rgba(255, 255, 255, 0.12), transparent 70%),
+    radial-gradient(ellipse 25% 6% at 74% 22%, rgba(255, 255, 255, 0.17), transparent 70%),
+    radial-gradient(ellipse 16% 4.5% at 81% 38%, rgba(255, 255, 255, 0.11), transparent 70%);
+  animation: xkh-drift-cirrus 17s var(--xkh-breath) -6s infinite alternate both;
+  will-change: transform;
+}
+
+/* 入场专用天光扫过（静态时完全透明） */
+.home-sky-wash::before {
+  inset: -10% -30%;
+  opacity: 0;
+  background: linear-gradient(
+    102deg,
+    rgba(255, 255, 255, 0) 38%,
+    rgba(255, 255, 255, 0.12) 46%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(255, 255, 255, 0.12) 54%,
+    rgba(255, 255, 255, 0) 62%
+  );
+}
+
+@keyframes xkh-drift-bank {
+  from { transform: translate3d(calc(-1.8% * var(--cloud-amp)), 0, 0); }
+  to { transform: translate3d(calc(1.8% * var(--cloud-amp)), calc(-3px * var(--cloud-amp)), 0); }
+}
+
+@keyframes xkh-drift-near {
+  from { transform: translate3d(calc(1.5% * var(--cloud-amp)), calc(2px * var(--cloud-amp)), 0); }
+  to { transform: translate3d(calc(-1.5% * var(--cloud-amp)), calc(-2px * var(--cloud-amp)), 0); }
+}
+
+@keyframes xkh-drift-cirrus {
+  from { transform: translate3d(calc(-2.2% * var(--cloud-amp)), 0, 0); }
+  to { transform: translate3d(calc(2.2% * var(--cloud-amp)), calc(-1px * var(--cloud-amp)), 0); }
+}
+
+/* ---------------------------------------------------------------------
+   2. 纸张：入场参数、风的深度、呼吸漂浮、卷角与光泽
+   --------------------------------------------------------------------- */
+
+.home-hero-frame .home-paper {
+  --depth: 0.5;
+  --in-k: 1;
+  --f-amp: 1;
+  --f-sx: 0px;
+  translate: calc(var(--wind-x, 0px) * var(--depth)) calc(var(--wind-y, 0px) * var(--depth));
+  transition: translate var(--wind-lag, 200ms) var(--xkh-enter);
+  will-change: transform;
+}
+
+/*                 入场偏移(左负右正)    深度   漂浮周期/幅度/转角/初相          */
+.home-hero-frame .home-paper-l1 {
+  --in-x: -52px; --in-y: 22px; --in-r: -6deg;
+  --in-d: 3360; --in-t: 990;
+  --depth: 1; --wind-lag: 160ms;
+  --f-cycle: 12s; --f-dy: -7px; --f-sx: 1.4px; --f-turn: 2deg; --f-delay: -0.72s;
+}
+
+.home-hero-frame .home-paper-l2 {
+  --in-x: -40px; --in-y: -14px; --in-r: -4.5deg;
+  --in-d: 3270; --in-t: 960;
+  --depth: 0.65; --wind-lag: 200ms;
+  --f-cycle: 14s; --f-dy: 6.4px; --f-sx: -1px; --f-turn: -1.6deg; --f-delay: -6.1s;
+}
+
+.home-hero-frame .home-paper-l3 {
+  --in-x: -30px; --in-y: 12px; --in-r: -3.5deg;
+  --in-d: 3180; --in-t: 920;
+  --depth: 0.4; --wind-lag: 240ms;
+  --f-cycle: 15s; --f-dy: -3.3px; --f-turn: 1.1deg; --f-delay: -11.4s;
+}
+
+.home-hero-frame .home-paper-l4 {
+  --in-x: -24px; --in-y: 10px; --in-r: -3deg;
+  --in-d: 3100; --in-t: 880;
+  --depth: 0.3; --wind-lag: 260ms;
+  --f-cycle: 12s; --f-dy: -3.6px; --f-turn: 1deg; --f-delay: -3.6s;
+}
+
+.home-hero-frame .home-paper-r1 {
+  --in-x: 42px; --in-y: 18px; --in-r: 4.5deg;
+  --in-d: 3320; --in-t: 960;
+  --depth: 0.7; --wind-lag: 190ms;
+  --f-cycle: 15s; --f-dy: -5px; --f-sx: -1.2px; --f-turn: 1.8deg; --f-delay: -10.7s;
+}
+
+.home-hero-frame .home-paper-r2 {
+  --in-x: 50px; --in-y: -20px; --in-r: 6deg;
+  --in-d: 3330; --in-t: 1000;
+  --depth: 1; --wind-lag: 160ms;
+  --f-cycle: 14s; --f-dy: 8px; --f-sx: -1.4px; --f-turn: -2deg; --f-delay: -4.9s;
+}
+
+.home-hero-frame .home-paper-r3 {
+  --in-x: 32px; --in-y: 12px; --in-r: 3.5deg;
+  --in-d: 3230; --in-t: 920;
+  --depth: 0.4; --wind-lag: 240ms;
+  --f-cycle: 12s; --f-dy: -3.9px; --f-turn: 1.1deg; --f-delay: -2.3s;
+}
+
+.home-hero-frame .home-paper-r4 {
+  --in-x: 26px; --in-y: 10px; --in-r: 3deg;
+  --in-d: 3140; --in-t: 880;
+  --depth: 0.3; --wind-lag: 260ms;
+  --f-cycle: 15s; --f-dy: -3.2px; --f-turn: 1deg; --f-delay: -13.1s;
+}
+
+/* 呼吸：竖向浮沉与转角用不同周期，合成后不机械重复；两端速度为零、首尾同姿态 */
+.home-paper .home-paper-card {
+  position: relative;
+  animation:
+    xkh-paper-bob calc(var(--f-cycle, 12s) / 2) var(--xkh-breath) var(--f-delay, 0s) infinite alternate both,
+    xkh-paper-sway calc(var(--f-cycle, 12s) * 0.58) var(--xkh-breath) var(--f-delay, 0s) infinite alternate both;
+}
+
+@keyframes xkh-paper-bob {
+  from { translate: 0 0; }
+  to { translate: var(--f-sx, 0px) calc(var(--f-dy, -6px) * var(--f-amp, 1)); }
+}
+
+@keyframes xkh-paper-sway {
+  from { rotate: 0deg; }
+  to { rotate: calc(var(--f-turn, 2deg) * var(--f-amp, 1)); }
+}
+
+/* 桌面前景两张：朝向中轴的卷角 + 随浮起而亮的纸面光泽 */
+@media (min-width: 921px) {
+  .home-paper-l1 .home-paper-svg {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%);
+  }
+
+  .home-paper-r2 .home-paper-svg {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 15px 100%, 0 calc(100% - 15px));
+  }
+
+  .home-paper-l1 .home-paper-card::after,
+  .home-paper-r2 .home-paper-card::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: 15px;
+    height: 15px;
+    pointer-events: none;
+    filter: drop-shadow(-1px -1px 1.2px rgba(30, 72, 124, 0.18));
+  }
+
+  .home-paper-l1 .home-paper-card::after {
+    right: 0;
+    border-top-left-radius: 8px;
+    background: linear-gradient(
+      to bottom right,
+      #dce8f5 0%,
+      #f3f8fe 38%,
+      #ffffff 48.5%,
+      rgba(255, 255, 255, 0) 50%
+    );
+  }
+
+  .home-paper-r2 .home-paper-card::after {
+    left: 0;
+    border-top-right-radius: 8px;
+    background: linear-gradient(
+      to bottom left,
+      #dce8f5 0%,
+      #f3f8fe 38%,
+      #ffffff 48.5%,
+      rgba(255, 255, 255, 0) 50%
+    );
+  }
+
+  .home-paper-l1 .home-paper-card::before,
+  .home-paper-r2 .home-paper-card::before,
+  .home-paper-r1 .home-paper-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      118deg,
+      rgba(255, 255, 255, 0) 32%,
+      rgba(255, 255, 255, 0.3) 46%,
+      rgba(255, 255, 255, 0.08) 54%,
+      rgba(255, 255, 255, 0) 64%
+    );
+    animation: xkh-paper-sheen calc(var(--f-cycle, 12s) / 2) var(--xkh-breath) var(--f-delay, 0s) infinite alternate both;
+    will-change: opacity;
+  }
+
+  .home-paper-l1 .home-paper-card::before {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%);
+  }
+
+  .home-paper-r2 .home-paper-card::before {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 15px 100%, 0 calc(100% - 15px));
+  }
+}
+
+@keyframes xkh-paper-sheen {
+  from { opacity: 0.15; }
+  to { opacity: 1; }
+}
+
+/* ---------------------------------------------------------------------
+   3. 品牌字标：下划笔锋的静态基础 + 收笔高光的定位
+   --------------------------------------------------------------------- */
+
+.home-brand-heading {
+  position: relative;
+}
+
+/* 沿下划墨线滑过的一点湿亮（只在入场出现，静态透明） */
+.home-brand-heading::after {
+  content: "";
+  position: absolute;
+  left: 6%;
+  top: 86.5%;
+  width: 14%;
+  height: 8%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 255, 255, 0.92),
+    rgba(220, 244, 255, 0.4) 48%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* ---------------------------------------------------------------------
+   4. 搜索：聚焦光晕、范围滑动底座、提交箭头
+   --------------------------------------------------------------------- */
+
+.home-search {
+  position: relative;
+  transition:
+    box-shadow 280ms var(--xkh-enter),
+    border-color 250ms ease,
+    background-color 250ms ease;
+}
+
+/* 聚焦时外圈一层很淡的天光，向内收拢落定 */
+.home-search::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  transform: scale(1.018);
+  box-shadow:
+    0 0 0 7px rgba(214, 238, 255, 0.34),
+    0 14px 40px rgba(46, 118, 196, 0.16);
+  transition:
+    opacity 280ms var(--xkh-enter),
+    transform 280ms var(--xkh-enter);
+}
+
+.home-search:focus-within::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.home-search-divider {
+  transition: color 250ms ease;
+}
+
+.home-search:focus-within .home-search-divider {
+  color: #316497;
+}
+
+.home-search-input {
+  caret-color: #2a6aab;
+}
+
+.home-search-input::placeholder {
+  transition: color 250ms ease;
+}
+
+.home-search-input:focus::placeholder {
+  color: #6b819a;
+}
+
+/* —— 范围：真正的滑动底座 —— */
+.home-scope-group[data-scope] {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.home-scope-group[data-scope]::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: var(--scope-pad);
+  bottom: var(--scope-pad);
+  left: var(--scope-pad);
+  width: calc((100% - 2 * var(--scope-pad) - var(--scope-gap)) / 2);
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(180deg, #e9f4ff 0%, #ddedfd 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(104, 168, 229, 0.2),
+    0 1px 3px rgba(28, 80, 134, 0.1);
+  transform: translateX(0);
+  transition:
+    transform 200ms var(--xkh-modal),
+    translate 200ms var(--xkh-modal),
+    scale 120ms ease-out;
+}
+
+.home-scope-group[data-scope="exams"]::before {
+  transform: translateX(calc(100% + var(--scope-gap)));
+}
+
+.home-scope-group[data-scope] .home-scope-btn {
+  position: relative;
+  z-index: 1;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    transform 120ms ease-out;
+}
+
+.home-scope-group[data-scope] .home-scope-btn.is-active,
+.home-scope-group[data-scope] .home-scope-btn.is-active:hover {
+  background: transparent;
+}
+
+.home-scope-btn:active {
+  transform: scale(0.96);
+}
+
+.home-scope-group[data-scope]:has(.home-scope-btn.is-active:active)::before {
+  scale: 0.965;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* 悬停未选中项：底座朝它微微倾身 3px，预告将要滑过去 */
+  .home-scope-group[data-scope="materials"]:has(.home-scope-btn:not(.is-active):hover)::before {
+    translate: 3px 0;
+  }
+
+  .home-scope-group[data-scope="exams"]:has(.home-scope-btn:not(.is-active):hover)::before {
+    translate: -3px 0;
+  }
+}
+
+/* —— 提交箭头 —— */
+.home-search-submit {
+  transition:
+    background-color 180ms ease,
+    transform 120ms ease-out,
+    box-shadow 180ms ease;
+}
+
+.home-search-submit svg {
+  transition: translate 250ms var(--xkh-enter);
+}
+
+.home-search-submit:active {
+  transform: scale(0.97);
+}
+
+/* 已有输入时，箭头向前倾 2px，表示「可以出发」 */
+.home-search:has(.home-search-input:not(:placeholder-shown)) .home-search-submit svg {
+  translate: 2px 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-search-submit:hover {
+    box-shadow:
+      0 8px 18px rgba(16, 36, 62, 0.28),
+      0 0 0 4px rgba(16, 36, 62, 0.07);
+  }
+
+  /* 旧箭头向右滑出，新箭头从左滑入 */
+  .home-search-submit:hover svg {
+    animation: xkh-arrow-swap 280ms var(--xkh-modal) both;
+  }
+}
+
+@keyframes xkh-arrow-swap {
+  0% { transform: translateX(0); opacity: 1; }
+  44% { transform: translateX(7px); opacity: 0; }
+  45% { transform: translateX(-7px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+/* ---------------------------------------------------------------------
+   5. 向下引导：弧线托底，箭头沉落后停顿
+   --------------------------------------------------------------------- */
+
+/* 弧线常驻虚线参数（视觉上等于实线），供入场从中心展开 */
+.home-scroll-svg > path:nth-child(1) {
+  stroke-dasharray: 36 40;
+  stroke-dashoffset: 1.6;
+}
+
+.home-scroll-svg > path:nth-child(2),
+.home-scroll-svg > path:nth-child(3) {
+  animation: xkh-cue-nudge 2400ms ease-in-out infinite both;
+}
+
+@keyframes xkh-cue-nudge {
+  0%, 70%, 100% { transform: translateY(0); }
+  38% { transform: translateY(3.6px); }
+}
+
+.home-scroll-svg {
+  transition: translate 180ms var(--xkh-enter), scale 120ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-scroll-btn:hover .home-scroll-svg {
+    translate: 0 2px;
+  }
+}
+
+.home-scroll-btn:active .home-scroll-svg {
+  scale: 0.92;
+}
+
+/* =====================================================================
+   6. INTRO · 接笔（t 以桌面毫秒书写，乘 --beat 换算到当前设备）
+   ===================================================================== */
+
+/* 天光 0–420 */
+.home-hero-frame[data-phase="intro"] .home-sky-wash {
+  animation: xkh-sky-in calc(420 * var(--b)) var(--xkh-enter) both;
+}
+
+/* 空气舒展 2600–4200：云从压低的亮度里展开 */
+.home-hero-frame[data-phase="intro"] .home-clouds {
+  animation: xkh-air-in calc(1600 * var(--b)) var(--xkh-enter) calc(2600 * var(--b)) both;
+}
+
+/* 一道天光掠过中央，替字标开路 2900–4300 */
+.home-hero-frame[data-phase="intro"] .home-sky-wash::before {
+  will-change: transform, opacity;
+  animation: xkh-sky-sweep calc(1400 * var(--b)) cubic-bezier(0.4, 0.1, 0.3, 1) calc(2900 * var(--b)) both;
+}
+
+/* 字标整体 2950–4000：y+12 / 0.965 → 原位 */
+.home-hero-frame[data-phase="intro"] .home-brand-heading {
+  animation: xkh-brand-rise calc(1050 * var(--b)) var(--xkh-enter) calc(2950 * var(--b)) both;
+}
+
+/* 三字依次落墨：先晕开后收紧到原笔画宽度 */
+.home-hero-frame[data-phase="intro"] .home-brand-mark > g > path {
+  animation: xkh-glyph-ink calc(var(--g-t) * var(--b)) var(--xkh-enter) calc(var(--g-d) * var(--b)) both;
+}
+
+.home-hero-frame[data-phase="intro"] .home-brand-mark > g > path:nth-child(1) { --g-d: 2980; --g-t: 760; }
+.home-hero-frame[data-phase="intro"] .home-brand-mark > g > path:nth-child(2) { --g-d: 3140; --g-t: 760; }
+.home-hero-frame[data-phase="intro"] .home-brand-mark > g > path:nth-child(3) { --g-d: 3300; --g-t: 700; }
+
+/* 下划墨线 3440–4100：深色主笔先走，浅色笔锋稍后跟上 */
+.home-hero-frame[data-phase="intro"] .home-brand-mark > path:nth-of-type(1) {
+  animation: xkh-ink-wipe calc(560 * var(--b)) cubic-bezier(0.55, 0.08, 0.22, 1) calc(3440 * var(--b)) both;
+}
+
+.home-hero-frame[data-phase="intro"] .home-brand-mark > path:nth-of-type(2) {
+  animation: xkh-ink-wipe calc(520 * var(--b)) cubic-bezier(0.55, 0.08, 0.22, 1) calc(3580 * var(--b)) both;
+}
+
+/* 收笔处一点湿亮沿墨线滑过 3880–4440 */
+.home-hero-frame[data-phase="intro"] .home-brand-heading::after {
+  animation: xkh-ink-glint calc(560 * var(--b)) cubic-bezier(0.33, 0, 0.2, 1) calc(3880 * var(--b)) both;
+}
+
+/* 纸张 3100–4350：远处先到，近处落位；位移用外层，漂浮在内层继续 */
+.home-hero-frame[data-phase="intro"] .home-paper {
+  animation:
+    xkh-paper-in calc(var(--in-t, 900) * var(--b)) linear calc(var(--in-d, 3100) * var(--b)) both,
+    xkh-fade-in calc(var(--in-t, 900) * 0.5 * var(--b)) ease-out calc(var(--in-d, 3100) * var(--b)) both;
+}
+
+/* 导航 3640–4180：自上 8px 轻落 */
+.home-hero-frame[data-phase="intro"] .home-nav-wrap {
+  animation: xkh-nav-land calc(540 * var(--b)) var(--xkh-enter) calc(3640 * var(--b)) both;
+}
+
+/* 搜索 3740–4320：自下 12px 浮上并落定 */
+.home-hero-frame[data-phase="intro"] .home-search {
+  animation: xkh-search-land calc(580 * var(--b)) var(--xkh-enter) calc(3740 * var(--b)) both;
+}
+
+.home-hero-frame[data-phase="intro"] .home-scope-btn:nth-child(1) {
+  animation: xkh-fade-in calc(320 * var(--b)) ease-out calc(3900 * var(--b)) both;
+}
+
+.home-hero-frame[data-phase="intro"] .home-scope-btn:nth-child(2) {
+  animation: xkh-fade-in calc(320 * var(--b)) ease-out calc(3970 * var(--b)) both;
+}
+
+.home-hero-frame[data-phase="intro"] .home-search-divider {
+  animation: xkh-fade-in calc(300 * var(--b)) ease-out calc(4020 * var(--b)) both;
+}
+
+/* 提交箭头在最后 180 拍落位 4140–4320 */
+.home-hero-frame[data-phase="intro"] .home-search-submit svg > * {
+  animation: xkh-arrow-land calc(180 * var(--b)) var(--xkh-enter) calc(4140 * var(--b)) both;
+}
+
+/* 向下引导收尾 4280–4800：按钮显形，弧线从中心向两端展开 */
+.home-hero-frame[data-phase="intro"] .home-scroll-btn {
+  animation: xkh-fade-in calc(520 * var(--b)) ease-out calc(4280 * var(--b)) both;
+}
+
+.home-hero-frame[data-phase="intro"] .home-scroll-svg > path:nth-child(1) {
+  animation: xkh-cue-arc calc(500 * var(--b)) var(--xkh-enter) calc(4300 * var(--b)) both;
+}
+
+/* ---------- intro keyframes（终点 = 静态样式） ---------- */
+
+@keyframes xkh-sky-in {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+@keyframes xkh-air-in {
+  from { opacity: 0.55; scale: 1.045; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes xkh-sky-sweep {
+  0% { opacity: 0; transform: translate3d(-34%, 0, 0); }
+  30% { opacity: 1; }
+  72% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate3d(34%, 0, 0); }
+}
+
+@keyframes xkh-brand-rise {
+  from { transform: translate3d(0, 12px, 0) scale(0.965); }
+  to { transform: none; }
+}
+
+@keyframes xkh-glyph-ink {
+  0% {
+    opacity: 0;
+    stroke-width: 0;
+    translate: -24px 52px;
+  }
+  42% {
+    opacity: 1;
+    stroke-width: 24;
+  }
+  100% {
+    opacity: 1;
+    stroke-width: 15;
+    translate: 0 0;
+  }
+}
+
+@keyframes xkh-ink-wipe {
+  0% {
+    opacity: 0;
+    clip-path: inset(-40% 100% -40% 0);
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(-40% -4% -40% -4%);
+  }
+}
+
+@keyframes xkh-ink-glint {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  20% { opacity: 0.9; }
+  76% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate3d(330%, -46%, 0); }
+}
+
+@keyframes xkh-paper-in {
+  0% {
+    transform:
+      translate3d(calc(var(--in-x) * var(--in-k)), calc(var(--in-y) * var(--in-k)), 0)
+      rotate(var(--in-r))
+      scale(0.955);
+    animation-timing-function: cubic-bezier(0.2, 0.75, 0.3, 1);
+  }
+  64% {
+    transform:
+      translate3d(calc(var(--in-x) * var(--in-k) * -0.045), calc(var(--in-y) * var(--in-k) * -0.06), 0)
+      rotate(calc(var(--in-r) * -0.14))
+      scale(1.003);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes xkh-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes xkh-nav-land {
+  0% { opacity: 0; transform: translate3d(0, -8px, 0); }
+  70% { opacity: 1; transform: translate3d(0, 1px, 0); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes xkh-search-land {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0); }
+  55% { opacity: 1; }
+  78% { transform: translate3d(0, -1.5px, 0); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes xkh-arrow-land {
+  from { opacity: 0; translate: -6px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes xkh-cue-arc {
+  from { stroke-dasharray: 0 40; stroke-dashoffset: -16.4; }
+  to { stroke-dasharray: 36 40; stroke-dashoffset: 1.6; }
+}
+
+/* =====================================================================
+   7. RETURN · 460 ms 回访（固定毫秒，不读 --beat）
+   ===================================================================== */
+
+.home-hero-frame[data-phase="return"] .home-nav-wrap {
+  animation: xkh-return-drop 180ms var(--xkh-enter) both;
+}
+
+.home-hero-frame[data-phase="return"] .home-brand-heading {
+  animation: xkh-return-rise 260ms var(--xkh-enter) 40ms both;
+}
+
+.home-hero-frame[data-phase="return"] .home-brand-mark > path:nth-of-type(1) {
+  animation: xkh-ink-wipe 300ms cubic-bezier(0.55, 0.08, 0.22, 1) 120ms both;
+}
+
+.home-hero-frame[data-phase="return"] .home-brand-mark > path:nth-of-type(2) {
+  animation: xkh-ink-wipe 280ms cubic-bezier(0.55, 0.08, 0.22, 1) 180ms both;
+}
+
+.home-hero-frame[data-phase="return"] .home-search {
+  animation: xkh-return-search 260ms var(--xkh-enter) 100ms both;
+}
+
+.home-hero-frame[data-phase="return"] .home-paper {
+  animation: xkh-return-paper 320ms var(--xkh-enter) 140ms both;
+}
+
+.home-hero-frame[data-phase="return"] .home-scroll-btn {
+  animation: xkh-fade-in 260ms ease-out 200ms both;
+}
+
+@keyframes xkh-return-drop {
+  from { opacity: 0; transform: translate3d(0, -4px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes xkh-return-rise {
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes xkh-return-search {
+  from { opacity: 0; transform: translate3d(0, 5px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes xkh-return-paper {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--in-x, 0px) * 0.18), calc(var(--in-y, 0px) * 0.18), 0);
+  }
+  to { transform: none; }
+}
+
+/* =====================================================================
+   8. 响应式
+   ===================================================================== */
+
+@media (max-width: 920px) {
+  .home-hero-frame {
+    --cloud-amp: 0.8;
+  }
+
+  .home-hero-frame .home-paper {
+    --in-k: 0.8;
+    --f-amp: 0.85;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-hero-frame {
+    --cloud-amp: 0.65;
+    --scope-pad: 0px;
+  }
+
+  .home-hero-frame .home-paper {
+    --in-k: 0.6;
+    --f-amp: 0.8;
+  }
+
+  /* 手机只留两层云 */
+  .home-sky-wash::after {
+    display: none;
+  }
+}
+
+/* =====================================================================
+   9. 暂停 / 减少动态
+   ===================================================================== */
+
+/* Freeze the sky without pausing focus, drawer entries or dialog controls. */
+.home-hero-frame[data-phase="intro"][data-paused="true"] :is(.home-hero-core, .home-nav-wrap, .home-scroll-btn),
+.home-hero-frame[data-phase="intro"][data-paused="true"] .home-hero-core *,
+.home-hero-frame[data-paused="true"] .home-sky-clip *,
+.home-hero-frame[data-paused="true"] .home-sky-clip *::before,
+.home-hero-frame[data-paused="true"] .home-sky-clip *::after,
+.home-hero-frame[data-paused="true"] .home-scroll-svg {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-frame *,
+  .home-hero-frame *::before,
+  .home-hero-frame *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .home-hero-frame .home-paper,
+  .home-hero-frame .home-paper-card,
+  .home-hero-frame .home-clouds,
+  .home-hero-frame .home-scroll-svg,
+  .home-hero-frame .home-search-submit svg,
+  .home-hero-frame .home-scope-group::before {
+    translate: none !important;
+    rotate: none !important;
+    scale: none !important;
+  }
+}
+
+html[data-motion="reduce"] .home-hero-frame *,
+html[data-motion="reduce"] .home-hero-frame *::before,
+html[data-motion="reduce"] .home-hero-frame *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-motion="reduce"] .home-hero-frame .home-paper,
+html[data-motion="reduce"] .home-hero-frame .home-paper-card,
+html[data-motion="reduce"] .home-hero-frame .home-clouds,
+html[data-motion="reduce"] .home-hero-frame .home-scroll-svg,
+html[data-motion="reduce"] .home-hero-frame .home-search-submit svg,
+html[data-motion="reduce"] .home-hero-frame .home-scope-group::before {
+  translate: none !important;
+  rotate: none !important;
+  scale: none !important;
+}

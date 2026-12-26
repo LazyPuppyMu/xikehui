@@ -148,22 +148,24 @@ export function PaperQuestionCard({
         </ul>
       ) : null}
 
-      {expanded ? (
-        <div id={answerPanelId} className="a3-q-answer-panel">
-          <div className="a3-q-answer-block">
-            <span className="a3-q-answer-label">参考答案</span>
-            <p className="a3-q-answer-text">
-              {question.answer.trim() ? question.answer : '暂未附参考答案'}
-            </p>
-          </div>
-          <div className="a3-q-answer-block">
-            <span className="a3-q-answer-label">解析说明</span>
-            <p className="a3-q-answer-text">
-              {question.explanation.trim() ? question.explanation : '暂未附解析说明'}
-            </p>
+      <div id={answerPanelId} className="a3-answer-reveal" aria-hidden={!expanded} inert={!expanded}>
+        <div>
+          <div className="a3-q-answer-panel">
+            <div className="a3-q-answer-block">
+              <span className="a3-q-answer-label">参考答案</span>
+              <p className="a3-q-answer-text">
+                {question.answer.trim() ? question.answer : '暂未附参考答案'}
+              </p>
+            </div>
+            <div className="a3-q-answer-block">
+              <span className="a3-q-answer-label">解析说明</span>
+              <p className="a3-q-answer-text">
+                {question.explanation.trim() ? question.explanation : '暂未附解析说明'}
+              </p>
+            </div>
           </div>
         </div>
-      ) : null}
+      </div>
 
       <div className="a3-q-foot">
         <div className="a3-q-foot-left">

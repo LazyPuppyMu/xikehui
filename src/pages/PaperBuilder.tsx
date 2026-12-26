@@ -138,6 +138,15 @@ function isSameConfig(
   return true;
 }
 
+// Key only the digit that changed. Rapid edits keep the stepper, its focus and the live region intact.
+function Tally({ value }: { value: number }) {
+  return <span className="a3-tally">
+    {String(value).split('').map((digit, i, digits) =>
+      <span key={`${digits.length - i}-${digit}`}>{digit}</span>
+    )}
+  </span>;
+}
+
 export function PaperBuilder({ scope }: PaperBuilderProps): ReactNode {
   const { params, update, catalog, preferences, setPreference, notify } = useSite();
 
@@ -452,21 +461,21 @@ export function PaperBuilder({ scope }: PaperBuilderProps): ReactNode {
               <div className="a3-metric-box">
                 <span className="a3-metric-label">总题量</span>
                 <div className="a3-metric-value">
-                  {totalCount}
+                  <Tally value={totalCount} />
                   <span className="a3-metric-unit">题</span>
                 </div>
               </div>
               <div className="a3-metric-box">
                 <span className="a3-metric-label">试卷总分</span>
                 <div className="a3-metric-value">
-                  {totalScore}
+                  <Tally value={totalScore} />
                   <span className="a3-metric-unit">分</span>
                 </div>
               </div>
               <div className="a3-metric-box">
                 <span className="a3-metric-label">考试时长</span>
                 <div className="a3-metric-value">
-                  {duration}
+                  <Tally value={duration} />
                   <span className="a3-metric-unit">分钟</span>
                 </div>
               </div>

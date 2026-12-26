@@ -477,6 +477,18 @@
   padding: 4px 0;
 }
 
+.sup-auto-intro {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  margin-top: 8px;
+  cursor: pointer;
+  width: fit-content;
+}
+.sup-auto-intro input { width: 17px; height: 17px; margin: 0; }
+
 .sup-setting-copy {
   display: flex;
   flex-direction: column;

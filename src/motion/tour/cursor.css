@@ -1,0 +1,15 @@
+.xt-meter > i { transform: scaleX(0); transform-origin: left; }
+.xt-pointer, .xt-ripple { position:absolute; top:0; left:0; opacity:0; pointer-events:none; }
+.xt-pointer {
+  width: clamp(18px, 2vw, 26px); aspect-ratio:1;
+  color:#153552; transform-origin:2px 2px;
+  filter:drop-shadow(0 2px 3px #183e6159);
+}
+.xt-pointer > svg { display:block; width:100%; height:100%; transform:translate(-12%,-12%); }
+.xt-ripple {
+  width:8%; aspect-ratio:1; border-radius:50%;
+  background:#63bafa33; border:1.6px solid #226dbe;
+  box-shadow:0 0 0 3px #ffffff88;
+}
+.xt-window[data-stopped=true] .xt-scene,
+.xt-window[data-stopped=true] .xt-scene * { animation-play-state:paused !important; }
