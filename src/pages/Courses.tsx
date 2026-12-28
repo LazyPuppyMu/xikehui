@@ -10,13 +10,13 @@ import {
   User,
 } from 'lucide-react'
 import { Empty, Page, SearchBox, href, useSite } from '../core/Site'
+import { courseTerms, matchesSearchTokens } from '../core/search'
 import {
   ActiveFilterBar,
   ResourceFilters,
   extractCourseGroups,
   getSafeExternalUrl,
   getUrlHostLabel,
-  matchesSearchTokens,
 } from './ResourceFilters'
 import type { FilterChip } from './ResourceFilters'
 import './resources.css'
@@ -32,9 +32,11 @@ export default function Courses(): ReactNode {
     return new Map(catalog.courses.map((course) => [course.id, course]))
   }, [catalog.courses])
 
-  const courseGroups = useMemo(() => {
-    return extractCourseGroups(catalog.courses)
-  }, [catalog.courses])
+  const available = useMemo(() => {
+    const ids = new Set(catalog.videos.map(v => v.courseId))
+    return catalog.courses.filter(course => ids.has(course.id))
+  }, [catalog.courses, catalog.videos])
+  const courseGroups = useMemo(() => extractCourseGroups(available), [available])
 
   const searchFiltered = useMemo(() => {
     return catalog.videos.filter((video) => {
@@ -42,7 +44,7 @@ export default function Courses(): ReactNode {
       return matchesSearchTokens(query, [
         video.title,
         video.teacher,
-        course?.name,
+        courseTerms(course?.name),
         course?.group,
       ])
     })
@@ -149,7 +151,7 @@ export default function Courses(): ReactNode {
   return (
     <Page
       title="精选网课"
-      sub={<span className="res-sub-note">按课程整理的公开网课目录</span>}
+      sub={<span className="res-sub-note">点击进入课程主页，观看要求以开课平台为准</span>}
       right={<SearchBox placeholder="搜索课程或教师" label="搜索" />}
     >
       <div className="res-topbar">
@@ -194,7 +196,7 @@ export default function Courses(): ReactNode {
       <div className="res-layout">
         <ResourceFilters
           panelId="courses-filter-panel"
-          courses={catalog.courses}
+          courses={available}
           selectedGroup={selectedGroup}
           selectedCourse={selectedCourse}
           courseCounts={courseCounts}

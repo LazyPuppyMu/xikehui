@@ -1,7 +1,1071 @@
 {
   "schemaVersion": 1,
-  "courses": [],
-  "materials": [],
-  "questions": [],
-  "videos": []
+  "courses": [
+    {
+      "id": "calculus-a1",
+      "name": "高等数学A1",
+      "group": "数学基础"
+    },
+    {
+      "id": "calculus-a2",
+      "name": "高等数学A2",
+      "group": "数学基础"
+    },
+    {
+      "id": "calculus-b1",
+      "name": "高等数学B1",
+      "group": "数学基础"
+    },
+    {
+      "id": "calculus-b2",
+      "name": "高等数学B2",
+      "group": "数学基础"
+    },
+    {
+      "id": "linear",
+      "name": "线性代数",
+      "group": "数学基础"
+    },
+    {
+      "id": "probability",
+      "name": "概率论与数理统计",
+      "group": "数学基础"
+    },
+    {
+      "id": "physics-b1",
+      "name": "大学物理B1",
+      "group": "物理基础"
+    },
+    {
+      "id": "physics-b2",
+      "name": "大学物理B2",
+      "group": "物理基础"
+    },
+    {
+      "id": "compiler",
+      "name": "编译原理",
+      "group": "计算机科学与技术学院"
+    },
+    {
+      "id": "architecture",
+      "name": "计算机组成原理",
+      "group": "计算机科学与技术学院"
+    },
+    {
+      "id": "discrete",
+      "name": "离散数学J",
+      "group": "计算机科学与技术学院"
+    },
+    {
+      "id": "software",
+      "name": "软件工程",
+      "group": "计算机科学与技术学院"
+    }
+  ],
+  "materials": [
+    {
+      "id": "calculus-a1-practice",
+      "title": "高等数学A1 · 极限、导数与定积分 · 三题自测",
+      "courseId": "calculus-a1",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/calculus-a1-practice.pdf"
+    },
+    {
+      "id": "calculus-a1-guide",
+      "title": "高等数学A1 · 极限、导数与定积分 · 要点速查",
+      "courseId": "calculus-a1",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/calculus-a1-guide.pdf"
+    },
+    {
+      "id": "calculus-a2-practice",
+      "title": "高等数学A2 · 偏导数、二重积分与级数 · 三题自测",
+      "courseId": "calculus-a2",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/calculus-a2-practice.pdf"
+    },
+    {
+      "id": "calculus-a2-guide",
+      "title": "高等数学A2 · 偏导数、二重积分与级数 · 要点速查",
+      "courseId": "calculus-a2",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/calculus-a2-guide.pdf"
+    },
+    {
+      "id": "calculus-b1-practice",
+      "title": "高等数学B1 · 连续性、单调性与原函数 · 三题自测",
+      "courseId": "calculus-b1",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/calculus-b1-practice.pdf"
+    },
+    {
+      "id": "calculus-b1-guide",
+      "title": "高等数学B1 · 连续性、单调性与原函数 · 要点速查",
+      "courseId": "calculus-b1",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/calculus-b1-guide.pdf"
+    },
+    {
+      "id": "calculus-b2-practice",
+      "title": "高等数学B2 · 向量、梯度与多元积分 · 三题自测",
+      "courseId": "calculus-b2",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/calculus-b2-practice.pdf"
+    },
+    {
+      "id": "calculus-b2-guide",
+      "title": "高等数学B2 · 向量、梯度与多元积分 · 要点速查",
+      "courseId": "calculus-b2",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/calculus-b2-guide.pdf"
+    },
+    {
+      "id": "linear-practice",
+      "title": "线性代数 · 行列式、向量组与特征值 · 三题自测",
+      "courseId": "linear",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/linear-practice.pdf"
+    },
+    {
+      "id": "linear-guide",
+      "title": "线性代数 · 行列式、向量组与特征值 · 要点速查",
+      "courseId": "linear",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/linear-guide.pdf"
+    },
+    {
+      "id": "probability-practice",
+      "title": "概率论与数理统计 · 条件概率、期望与方差 · 三题自测",
+      "courseId": "probability",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/probability-practice.pdf"
+    },
+    {
+      "id": "probability-guide",
+      "title": "概率论与数理统计 · 条件概率、期望与方差 · 要点速查",
+      "courseId": "probability",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/probability-guide.pdf"
+    },
+    {
+      "id": "physics-b1-practice",
+      "title": "大学物理B1 · 运动、能量与理想气体 · 三题自测",
+      "courseId": "physics-b1",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/physics-b1-practice.pdf"
+    },
+    {
+      "id": "physics-b1-guide",
+      "title": "大学物理B1 · 运动、能量与理想气体 · 要点速查",
+      "courseId": "physics-b1",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/physics-b1-guide.pdf"
+    },
+    {
+      "id": "physics-b2-practice",
+      "title": "大学物理B2 · 电磁感应、波动与光学 · 三题自测",
+      "courseId": "physics-b2",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/physics-b2-practice.pdf"
+    },
+    {
+      "id": "physics-b2-guide",
+      "title": "大学物理B2 · 电磁感应、波动与光学 · 要点速查",
+      "courseId": "physics-b2",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/physics-b2-guide.pdf"
+    },
+    {
+      "id": "compiler-practice",
+      "title": "编译原理 · 词法分析、文法与表达式 · 三题自测",
+      "courseId": "compiler",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/compiler-practice.pdf"
+    },
+    {
+      "id": "compiler-guide",
+      "title": "编译原理 · 词法分析、文法与表达式 · 要点速查",
+      "courseId": "compiler",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/compiler-guide.pdf"
+    },
+    {
+      "id": "architecture-practice",
+      "title": "计算机组成原理 · 补码、存储器与时钟周期 · 三题自测",
+      "courseId": "architecture",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/architecture-practice.pdf"
+    },
+    {
+      "id": "architecture-guide",
+      "title": "计算机组成原理 · 补码、存储器与时钟周期 · 要点速查",
+      "courseId": "architecture",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/architecture-guide.pdf"
+    },
+    {
+      "id": "discrete-practice",
+      "title": "离散数学J · 逻辑、集合与图论 · 三题自测",
+      "courseId": "discrete",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/discrete-practice.pdf"
+    },
+    {
+      "id": "discrete-guide",
+      "title": "离散数学J · 逻辑、集合与图论 · 要点速查",
+      "courseId": "discrete",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/discrete-guide.pdf"
+    },
+    {
+      "id": "software-practice",
+      "title": "软件工程 · 需求、建模与测试 · 三题自测",
+      "courseId": "software",
+      "year": 2026,
+      "category": "练习题",
+      "pages": 2,
+      "hasAnswer": true,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/software-practice.pdf"
+    },
+    {
+      "id": "software-guide",
+      "title": "软件工程 · 需求、建模与测试 · 要点速查",
+      "courseId": "software",
+      "year": 2026,
+      "category": "复习资料",
+      "pages": 1,
+      "hasAnswer": false,
+      "date": "2026-12-26",
+      "downloads": 0,
+      "url": "./files/study/software-guide.pdf"
+    }
+  ],
+  "questions": [
+    {
+      "id": "xkh-calculus-a1-01",
+      "stem": "当自变量 x 趋近于 0 时，分式 (e^(2x)-1-2x)/x² 的极限值等于哪一项？",
+      "courseId": "calculus-a1",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "函数极限"
+      ],
+      "choices": [
+        "1",
+        "2",
+        "4",
+        "0"
+      ],
+      "answer": "B. 2",
+      "explanation": "该式为 0/0 型未定式，连续用两次洛必达法则，分子依次化为 2e^(2x)-2 与 4e^(2x)，分母化为 2x 与 2，代入 x=0 得 4/2=2。",
+      "materialId": "calculus-a1-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-a1-02",
+      "stem": "已知函数 y=ln(3x²-2)+2x² 在 x=1 的邻域内可导，求曲线在 x=1 处的切线斜率。",
+      "courseId": "calculus-a1",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "导数计算"
+      ],
+      "choices": [],
+      "answer": "10",
+      "explanation": "由复合求导与幂函数求导法则得 y'=6x/(3x²-2)+4x，将 x=1 代入分母得 1，分子得 6，因此 y'(1)=6+4=10，即切线斜率为 10。",
+      "materialId": "calculus-a1-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-a1-03",
+      "stem": "计算被积函数 (2x+1)·e^x 在闭区间 [0, 1] 上的定积分，写出主要步骤并给出精确结果。",
+      "courseId": "calculus-a1",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "定积分求解"
+      ],
+      "choices": [],
+      "answer": "e+1",
+      "explanation": "令 u=2x+1 且 dv=e^x dx，分部积分得 [(2x+1)e^x] 在 0 到 1 之差减去 2e^x 在 0 到 1 之差，即 (3e-1)-(2e-2)=e+1。",
+      "materialId": "calculus-a1-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-a2-01",
+      "stem": "已知二元函数 z=e^(2x-y)+xy²，求该函数在点 (1, 2) 处关于 x 的一阶偏导数值。",
+      "courseId": "calculus-a2",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "偏导数"
+      ],
+      "choices": [
+        "2",
+        "4",
+        "6",
+        "8"
+      ],
+      "answer": "C. 6",
+      "explanation": "将 y 视为常数对 x 求导，得对 x 偏导为 2e^(2x-y)+y²。把 x=1 与 y=2 代入，因 2x-y=0 故 e^0=1，结果是 2×1+4=6。",
+      "materialId": "calculus-a2-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-a2-02",
+      "stem": "求幂级数在 n 从 1 到无穷时，通项为 x^n/[4^n·(n+1)] 的收敛半径 R。",
+      "courseId": "calculus-a2",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "级数敛散"
+      ],
+      "choices": [],
+      "answer": "4",
+      "explanation": "第 n 项系数为 1/[4^n·(n+1)]，相邻后项与前项系数之比为 (n+1)/[4(n+2)]，当 n→∞ 时极限为 1/4，故收敛半径 R=4。",
+      "materialId": "calculus-a2-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-a2-03",
+      "stem": "设平面区域 D 由不等式 x²+y²≤4 围成，计算被积函数 x²+y² 在区域 D 上的二重积分，写出极坐标化简过程。",
+      "courseId": "calculus-a2",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "二重积分"
+      ],
+      "choices": [],
+      "answer": "8π",
+      "explanation": "用极坐标变换得角度在 0 到 2π 间且半径 r 在 0 到 2 间，被积式乘 r 化为 r³。先对 r 积分得 r^4/4 代入上下限为 4，再乘角度区间 2π 得 8π。",
+      "materialId": "calculus-a2-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-b1-01",
+      "stem": "设 x > −1/5。当 x ≠ 0 时，f(x) = ln(1+5x)/x，且 f(0) = k。使 f 在 0 处连续的 k 是多少？",
+      "courseId": "calculus-b1",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "函数连续性"
+      ],
+      "choices": [
+        "5",
+        "1",
+        "0",
+        "1/5"
+      ],
+      "answer": "A. 5",
+      "explanation": "连续要求 x→0 时 f(x) 的极限等于 f(0)=k。因 x→0 时 ln(1+5x) 与 5x 等价，故极限为 5x/x=5，所以 k=5。",
+      "materialId": "calculus-b1-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-b1-02",
+      "stem": "已知 f(x) = x³−3x+5，x 为任意实数。求该函数的极大值。",
+      "courseId": "calculus-b1",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "单调与极值"
+      ],
+      "choices": [],
+      "answer": "7",
+      "explanation": "f′(x) = 3(x+1)(x−1)。在 (−∞,−1)、(1,+∞) 上递增，在 (−1,1) 上递减。因此 x = −1 时取极大值 7。",
+      "materialId": "calculus-b1-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-b1-03",
+      "stem": "求函数 f(x)=3x·√(x²+3) 满足条件 F(1)=10 的特定原函数 F(x)，写出凑微分与确定常数的过程。",
+      "courseId": "calculus-b1",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "原函数求法"
+      ],
+      "choices": [],
+      "answer": "F(x)=(x²+3)^(3/2)+2",
+      "explanation": "令 u=x²+3 则 du=2x dx，原式化为 (3/2)u^(1/2) du，积分得 F(x)=(x²+3)^(3/2)+C。代入 x=1 得 4^(3/2)+C=8+C=10，解得 C=2。",
+      "materialId": "calculus-b1-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-b2-01",
+      "stem": "已知空间向量 a=(1, 2, -1) 与 b=(2, 0, 1)，则叉积向量 a×b 的坐标等于哪一项？",
+      "courseId": "calculus-b2",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "向量运算"
+      ],
+      "choices": [
+        "(2, 3, -4)",
+        "(-2, 3, 4)",
+        "(2, -3, 4)",
+        "(2, -3, -4)"
+      ],
+      "answer": "D. (2, -3, -4)",
+      "explanation": "按三阶行列式展开叉积，三分量依次为 2×1-(-1)×0=2、(-1)×2-1×1=-3、1×0-2×2=-4，故 a×b=(2, -3, -4)。",
+      "materialId": "calculus-b2-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-b2-02",
+      "stem": "已知二元函数 u=2xy+2y²，求该函数在点 (1, 1) 处沿向量 v=(3, 4) 方向的方向导数。",
+      "courseId": "calculus-b2",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "梯度方向"
+      ],
+      "choices": [],
+      "answer": "6",
+      "explanation": "先求梯度得 (2y, 2x+4y)，在 (1, 1) 处为 (2, 6)。向量 v=(3, 4) 的模为 5，单位化得 (3/5, 4/5)，作点积得 (6+24)/5=6。",
+      "materialId": "calculus-b2-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-calculus-b2-03",
+      "stem": "设平面三角形区域 D 由直线 y=0、x=3 与 y=x 围成，计算被积函数 x+2y 在区域 D 上的二重积分。",
+      "courseId": "calculus-b2",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "多元积分"
+      ],
+      "choices": [],
+      "answer": "18",
+      "explanation": "区域 D 可表示为 x 在 0 到 3 间且 y 在 0 到 x 间。先对 y 积分得 [xy+y²] 代入上下限为 2x²，再对 x 在 0 到 3 上积分得 (2/3)x³ 代入限为 18。",
+      "materialId": "calculus-b2-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-linear-01",
+      "stem": "已知3阶方阵A的行列式为3，记A的转置矩阵为A^T，则矩阵2A^T的行列式等于多少？",
+      "courseId": "linear",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "行列式计算"
+      ],
+      "choices": [
+        "6",
+        "24",
+        "18",
+        "36"
+      ],
+      "answer": "B. 24",
+      "explanation": "转置不改变方阵行列式，故det(A^T)=det(A)=3。对3阶方阵数乘2相当于每行各提公因子2，因此det(2A^T)=2³×3=24。",
+      "materialId": "linear-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-linear-02",
+      "stem": "三维向量组(1,2,1)、(2,5,3)、(1,3,a)线性相关时，实数a的取值应为多少？",
+      "courseId": "linear",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "向量组与秩"
+      ],
+      "choices": [],
+      "answer": "2",
+      "explanation": "将三向量按列构成3阶方阵并做行变换，第2行减2倍第1行得(0,1,1)，第3行减第1行得(0,1,a-1)，再减第2行得(0,0,a-2)，线性相关需行列式为0，解得a=2。",
+      "materialId": "linear-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-linear-03",
+      "stem": "已知2阶方阵A的第一行为5和2，第二行为2和2，求A的全部特征值，并求方阵A+E的行列式，其中E为2阶单位阵。",
+      "courseId": "linear",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "矩阵特征值"
+      ],
+      "choices": [],
+      "answer": "A的特征值为1和6，A+E的行列式为14",
+      "explanation": "由det(xE-A)=(x-5)(x-2)-4=x²-7x+6=(x-1)(x-6)=0，得A的特征值为1和6。由此A+E的特征值为2和7，其行列式等于特征值之积2×7=14。",
+      "materialId": "linear-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-probability-01",
+      "stem": "甲乙两车间分别占某零件总产量的60%和40%，次品率依次为2%和5%。现随机抽得一件次品，它来自甲车间的概率是多少？",
+      "courseId": "probability",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "条件概率"
+      ],
+      "choices": [
+        "0.286",
+        "0.300",
+        "0.375",
+        "0.625"
+      ],
+      "answer": "C. 0.375",
+      "explanation": "由全概率公式，抽到次品概率为0.6×0.02+0.4×0.05=0.032。再由贝叶斯公式，所求条件概率为0.012/0.032=3/8=0.375。",
+      "materialId": "probability-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-probability-02",
+      "stem": "离散随机变量X只取-1、0、2三个值，对应概率依次为0.2、0.3和0.5，则数学期望E(4X+3)等于多少？",
+      "courseId": "probability",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "数学期望"
+      ],
+      "choices": [],
+      "answer": "6.2",
+      "explanation": "先求E(X)=(-1)×0.2+0×0.3+2×0.5=0.8，再由期望线性性质得E(4X+3)=4E(X)+3=4×0.8+3=6.2。",
+      "materialId": "probability-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-probability-03",
+      "stem": "设随机变量X与Y相互独立，X服从参数为n=10、p=0.2的二项分布，Y服从区间[0,6]上的均匀分布，求方差D(2X-Y+5)。",
+      "courseId": "probability",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "随机变量方差"
+      ],
+      "choices": [],
+      "answer": "9.4",
+      "explanation": "二项分布方差D(X)=10×0.2×0.8=1.6，均匀分布方差D(Y)=(6-0)²/12=3。因X与Y独立，D(2X-Y+5)=4D(X)+D(Y)=6.4+3=9.4。",
+      "materialId": "probability-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-physics-b1-01",
+      "stem": "一质点沿x轴运动，位置方程为x=t³-4t²+5，其中x的单位为m，t的单位为s，则t=3s时质点的瞬时加速度为多少？",
+      "courseId": "physics-b1",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "质点运动学"
+      ],
+      "choices": [
+        "10m/s²",
+        "18m/s²",
+        "3m/s²",
+        "14m/s²"
+      ],
+      "answer": "A. 10m/s²",
+      "explanation": "对位置方程求一阶导数得速度v=3t²-8t，再对时间求导得加速度a=6t-8。代入t=3s算得a=6×3-8=10m/s²。",
+      "materialId": "physics-b1-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-physics-b1-02",
+      "stem": "质量2kg的滑块从高5m的粗糙斜面顶端由静止滑至底端，底端速率为8m/s，取g=10m/s²，滑块克服摩擦力做的功为多少？",
+      "courseId": "physics-b1",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "功与机械能"
+      ],
+      "choices": [],
+      "answer": "36J",
+      "explanation": "由动能定理得重力功与摩擦力功之和等于末动能。重力功mgh=2×10×5=100J，末动能0.5×2×8²=64J，故摩擦力做功-36J，克服摩擦力做功36J。",
+      "materialId": "physics-b1-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-physics-b1-03",
+      "stem": "2 mol 单原子理想气体准静态等压升温，从 300 K 升至 400 K。取 R = 8.31 J/(mol·K)，求对外做功和吸热量。",
+      "courseId": "physics-b1",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "理想气体热学"
+      ],
+      "choices": [],
+      "answer": "对外做功1662J，吸收热量4155J",
+      "explanation": "等压过程对外做功W=nR(T₂-T₁)=2×8.31×100=1662J。单原子气体内能增量3nR(T₂-T₁)/2=2493J，由热力学第一定律得吸热Q=2493+1662=4155J。",
+      "materialId": "physics-b1-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-physics-b2-01",
+      "stem": "长0.5m的直导体棒在磁感应强度0.8T的匀强磁场中以3m/s匀速平动，棒长、速度与磁场两两垂直，棒中动生电动势多大？",
+      "courseId": "physics-b2",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "电磁感应"
+      ],
+      "choices": [
+        "0.4V",
+        "0.6V",
+        "2.4V",
+        "1.2V"
+      ],
+      "answer": "D. 1.2V",
+      "explanation": "当导体棒长度、运动速度与匀强磁场两两垂直时，动生电动势E=BLv。代入数据得E=0.8×0.5×3=1.2V。",
+      "materialId": "physics-b2-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-physics-b2-02",
+      "stem": "一列平面简谐波沿直线传播，质点振动频率为6Hz，沿波线相位相反的最近两质点相距1.5m，则该简谐波的波速为多少？",
+      "courseId": "physics-b2",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "机械波传播"
+      ],
+      "choices": [],
+      "answer": "18m/s",
+      "explanation": "沿波线相位相反的最近两质点间距为半个波长，故波长等于2×1.5=3m。再由波速等于波长乘频率，得波速为3×6=18m/s。",
+      "materialId": "physics-b2-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-physics-b2-03",
+      "stem": "空气、薄膜、玻璃的折射率分别为 1.00、1.25、1.50。真空波长 600 nm 的光垂直入射，反射光干涉极弱时最小正膜厚是多少？",
+      "courseId": "physics-b2",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "光的干涉"
+      ],
+      "choices": [],
+      "answer": "120nm",
+      "explanation": "两次反射都发生半波损失，相对相位变化抵消。反射干涉取极小时，最小正光程差为 λ/2，即 2ne = 300 nm，得 e = 120 nm。",
+      "materialId": "physics-b2-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-compiler-01",
+      "stem": "若词法规则规定关键字 if 优先于标识符，且支持关系运算符 == 与赋值 =，则代码段 if(x==1) 经词法分析后共切分为几个词法单元？",
+      "courseId": "compiler",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "词法分析"
+      ],
+      "choices": [
+        "5个",
+        "6个",
+        "7个",
+        "8个"
+      ],
+      "answer": "B. 6个",
+      "explanation": "按最长匹配原则，双等号 == 识别为1个关系运算符，依次切分出 if、(、x、==、1、) 共6个词法单元。若误拆 == 会错得7个。",
+      "materialId": "compiler-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-compiler-02",
+      "stem": "已知上下文无关文法的产生式为 S->0S1|01，用该文法推导长度为8的合法句子 00001111，总共需要执行多少步直接推导？",
+      "courseId": "compiler",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "上下文无关文法"
+      ],
+      "choices": [],
+      "answer": "4步",
+      "explanation": "每应用1次产生式会增加2个终结符，目标串共8个字符，需先用3次 S->0S1 得到 000S111，再用1次 S->01 结束，合计 3+1=4 步。",
+      "materialId": "compiler-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-compiler-03",
+      "stem": "按算术运算常规优先级与左结合性，将中缀表达式 (9-3)×(4+2)-5 转为后缀表达式，并计算该后缀表达式的最终数值结果。",
+      "courseId": "compiler",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "表达式与后缀式"
+      ],
+      "choices": [],
+      "answer": "后缀式为 9 3 - 4 2 + × 5 -，数值结果为 31",
+      "explanation": "先分别转换两个括号得 9 3 - 与 4 2 +，相乘后接 ×，最后减5接 5 -，得 9 3 - 4 2 + × 5 -。用栈求值依次得 6、6、36，最终 36-5=31。",
+      "materialId": "compiler-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-architecture-01",
+      "stem": "某计算机采用8位二进制补码表示带符号整数，已知机器数 11010110 为一个补码，它所表示的十进制真值是多少？",
+      "courseId": "architecture",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "补码表示与运算"
+      ],
+      "choices": [
+        "-86",
+        "-43",
+        "-42",
+        "-41"
+      ],
+      "answer": "C. -42",
+      "explanation": "最高位为 1。把 11010110 看作无符号数，得到 128+64+16+4+2 = 214。8 位补码的真值为 214−256 = −42。",
+      "materialId": "architecture-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-architecture-02",
+      "stem": "某主存容量为 256MB（按 1MB 等于 2^20 字节计），按32位字长编址且1字占4字节，则该主存至少需要多少根地址线？",
+      "courseId": "architecture",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "存储器容量编址"
+      ],
+      "choices": [],
+      "answer": "26根",
+      "explanation": "总字节数为 256×2^20=2^28 字节，按32位即4字节为1字编址，总字数为 2^28÷4=2^26，因此至少需要 26 根地址线。",
+      "materialId": "architecture-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-architecture-03",
+      "stem": "某单核处理器主频为 2.5GHz（1GHz=10^9 Hz），执行 10^8 条指令且平均 CPI 为 1.5，求时钟周期和 CPU 执行时间。",
+      "courseId": "architecture",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "时钟周期与性能"
+      ],
+      "choices": [],
+      "answer": "时钟周期为 0.4ns，CPU 执行时间为 0.06s（即 60ms）",
+      "explanation": "时钟周期 T=1/(2.5×10^9)s=0.4ns。总周期数 10^8×1.5=1.5×10^8，执行时间为 1.5×10^8÷(2.5×10^9)=0.06s，即 60ms。",
+      "materialId": "architecture-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-discrete-01",
+      "stem": "已知命题 P 为假、Q 为真、R 为假，则复合命题“（P 蕴含 Q）且（Q 蕴含 R）”与“（非 P）蕴含 R”的真假值依次是什么？",
+      "courseId": "discrete",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "命题逻辑等值"
+      ],
+      "choices": [
+        "真、真",
+        "真、假",
+        "假、真",
+        "假、假"
+      ],
+      "answer": "D. 假、假",
+      "explanation": "由 P 假 Q 真得 P 蕴含 Q 为真，由 Q 真 R 假得 Q 蕴含 R 为假，两者合取为假。又因 非P 为真而 R 为假，故 非P 蕴含 R 也为假。",
+      "materialId": "discrete-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-discrete-02",
+      "stem": "某年级选修课统计中，选修算法课的有48人，选修数据库课的有35人，两门都选的有19人，另有12人两门均未选，该年级共有多少人？",
+      "courseId": "discrete",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "集合运算与计数"
+      ],
+      "choices": [],
+      "answer": "76人",
+      "explanation": "按容斥原理，至少选修一门的人数为 48+35-19=64 人，再加上两门均未选的 12 人，该年级总人数为 64+12=76 人。",
+      "materialId": "discrete-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-discrete-03",
+      "stem": "一棵无向树共有13条边，且每个顶点的度只能是1或3，求该树的顶点数、度为3的顶点数以及度为1的叶子顶点数。",
+      "courseId": "discrete",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "无向图与握手定理"
+      ],
+      "choices": [],
+      "answer": "顶点数为14，度为3的顶点数为6，叶子顶点数为8",
+      "explanation": "树满足顶点数 n=13+1=14。设度为3和度为1的顶点数分别为 x、y，由握手定理得 x+y=14 且 3x+y=2×13=26，两式相减得 2x=12，解得 x=6、y=8。",
+      "materialId": "discrete-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-software-01",
+      "stem": "高校选课系统有以下四条需求，哪一条描述的是非功能需求？",
+      "courseId": "software",
+      "kind": "单选题",
+      "source": "练习题",
+      "topics": [
+        "需求分类与规格"
+      ],
+      "choices": [
+        "选课高峰期支持5000人并发且响应不超过3秒",
+        "学生可按开课院系和学分筛选待选课程",
+        "系统在退课成功后自动释放对应课程名额",
+        "教师可导出本班已选课学生的花名册表格"
+      ],
+      "answer": "A. 选课高峰期支持5000人并发且响应不超过3秒",
+      "explanation": "并发人数与响应时间限定的是系统运行性能指标，属于典型的非功能需求。其余三项分别描述筛选、退课释放名额和导出花名册等具体业务操作，均属于功能需求。",
+      "materialId": "software-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-software-02",
+      "stem": "在UML用例图中，若“借阅图书”每次执行都必须调用“校验借阅证”，则从“借阅图书”指向“校验借阅证”应标注何种用例关系？",
+      "courseId": "software",
+      "kind": "填空题",
+      "source": "练习题",
+      "topics": [
+        "UML分析建模"
+      ],
+      "choices": [],
+      "answer": "包含关系（include）",
+      "explanation": "当基础用例每次执行都必然无条件调用另一被复用用例时，箭头由基础用例指向被包含用例，称为包含关系（include）。仅在特定条件下可选触发时才用扩展关系（extend）。",
+      "materialId": "software-practice",
+      "page": 1
+    },
+    {
+      "id": "xkh-software-03",
+      "stem": "一个连通的函数控制流图有单一入口、单一出口，包含 11 条边和 8 个节点，所有判定均为二分支。求圈复杂度、判定节点数和基本路径数。",
+      "courseId": "software",
+      "kind": "计算题",
+      "source": "练习题",
+      "topics": [
+        "白盒与黑盒测试"
+      ],
+      "choices": [],
+      "answer": "圈复杂度为 5，判定节点有 4 个，一组独立的基本路径有 5 条。",
+      "explanation": "在给定条件下，V = E−N+2 = 11−8+2 = 5。每个二分支判定增加一个独立路径，故判定节点数为 V−1 = 4。",
+      "materialId": "software-practice",
+      "page": 1
+    }
+  ],
+  "videos": [
+    {
+      "id": "mooc-tongji-53004",
+      "title": "高等数学（一） · 同济大学",
+      "courseId": "calculus-a1",
+      "teacher": "周朝晖、李少华等",
+      "url": "https://www.icourse163.org/course/TONGJI-53004"
+    },
+    {
+      "id": "mooc-tongji-217012",
+      "title": "高等数学（二） · 同济大学",
+      "courseId": "calculus-a1",
+      "teacher": "濮燕敏、朱晓平等",
+      "url": "https://www.icourse163.org/course/TONGJI-217012"
+    },
+    {
+      "id": "mooc-tongji-284001",
+      "title": "高等数学（三） · 同济大学",
+      "courseId": "calculus-a2",
+      "teacher": "张弢、濮燕敏等",
+      "url": "https://www.icourse163.org/course/TONGJI-284001"
+    },
+    {
+      "id": "mooc-tongji-1001569002",
+      "title": "高等数学（四） · 同济大学",
+      "courseId": "calculus-a2",
+      "teacher": "兰辉",
+      "url": "https://www.icourse163.org/course/TONGJI-1001569002"
+    },
+    {
+      "id": "mooc-sdu-190001",
+      "title": "高等数学—微积分(1) · 山东大学",
+      "courseId": "calculus-b1",
+      "teacher": "蒋晓芸、张天德等",
+      "url": "https://www.icourse163.org/course/SDU-190001"
+    },
+    {
+      "id": "mooc-sdu-192001",
+      "title": "高等数学—微积分(2) · 山东大学",
+      "courseId": "calculus-b2",
+      "teacher": "蒋晓芸、张天德等",
+      "url": "https://www.icourse163.org/course/SDU-192001"
+    },
+    {
+      "id": "mooc-tongji-481001",
+      "title": "线性代数 · 同济大学",
+      "courseId": "linear",
+      "teacher": "靳全勤、濮燕敏等",
+      "url": "https://www.icourse163.org/course/TONGJI-481001"
+    },
+    {
+      "id": "mooc-hit-1001518002",
+      "title": "概率论与数理统计 · 哈尔滨工业大学",
+      "courseId": "probability",
+      "teacher": "方茹、李朝艳等",
+      "url": "https://www.icourse163.org/course/HIT-1001518002"
+    },
+    {
+      "id": "mooc-nudt-193001",
+      "title": "大学物理-力学和热学 · 国防科技大学",
+      "courseId": "physics-b1",
+      "teacher": "刘永录、徐新荣等",
+      "url": "https://www.icourse163.org/course/NUDT-193001"
+    },
+    {
+      "id": "mooc-nudt-17002",
+      "title": "大学物理-电磁学 · 国防科技大学",
+      "courseId": "physics-b2",
+      "teacher": "刘永录、徐新荣等",
+      "url": "https://www.icourse163.org/course/NUDT-17002"
+    },
+    {
+      "id": "mooc-nudt-50002",
+      "title": "大学物理-振动、波动和波动光学 · 国防科技大学",
+      "courseId": "physics-b2",
+      "teacher": "刘永录、徐新荣等",
+      "url": "https://www.icourse163.org/course/NUDT-50002"
+    },
+    {
+      "id": "mooc-nudt-51002",
+      "title": "大学物理-相对论 · 国防科技大学",
+      "courseId": "physics-b2",
+      "teacher": "刘永录、张森等",
+      "url": "https://www.icourse163.org/course/NUDT-51002"
+    },
+    {
+      "id": "mooc-hit-1002123007",
+      "title": "编译原理 · 哈尔滨工业大学",
+      "courseId": "compiler",
+      "teacher": "陈鄞",
+      "url": "https://www.icourse163.org/course/HIT-1002123007"
+    },
+    {
+      "id": "mooc-hit-309001",
+      "title": "计算机组成原理（上） · 哈尔滨工业大学",
+      "courseId": "architecture",
+      "teacher": "刘宏伟、潘道华等",
+      "url": "https://www.icourse163.org/course/HIT-309001"
+    },
+    {
+      "id": "mooc-uestc-1002268006",
+      "title": "离散数学 · 电子科技大学",
+      "courseId": "discrete",
+      "teacher": "王丽杰、傅彦等",
+      "url": "https://www.icourse163.org/course/UESTC-1002268006"
+    },
+    {
+      "id": "mooc-hit-298007",
+      "title": "软件工程专业导论 · 哈尔滨工业大学",
+      "courseId": "software",
+      "teacher": "徐晓飞",
+      "url": "https://www.icourse163.org/course/HIT-298007"
+    }
+  ]
 }

@@ -41,6 +41,9 @@ export function getSafeExternalUrl(raw: string | undefined): string | null {
 }
 
 export function getUrlHostLabel(safeUrl: string): string | null {
+  if (safeUrl.startsWith('./files/campus/study/')) return '校内资料 · 参考'
+  if (safeUrl.startsWith('./files/campus/')) return '西南科大 · 原卷'
+  if (safeUrl.startsWith('./files/study/')) return '习课会 · 自编'
   if (safeUrl.startsWith('./files/')) return '站内文件'
   try {
     const parsed = new URL(safeUrl)
@@ -83,21 +86,6 @@ export function formatSafeDate(raw: string | undefined): string {
   const mm = String(parsed.getMonth() + 1).padStart(2, '0')
   const dd = String(parsed.getDate()).padStart(2, '0')
   return `${year}-${mm}-${dd}`
-}
-
-export function matchesSearchTokens(
-  query: string | undefined,
-  fields: ReadonlyArray<string | undefined>,
-): boolean {
-  const cleaned = query?.trim().toLowerCase() ?? ''
-  if (!cleaned) return true
-  const tokens = cleaned.split(/\s+/).filter(Boolean)
-  if (tokens.length === 0) return true
-  const haystack = fields
-    .filter((value): value is string => Boolean(value))
-    .join(' ')
-    .toLowerCase()
-  return tokens.every((token) => haystack.includes(token))
 }
 
 export function extractCourseGroups(courses: ReadonlyArray<CourseItem>): string[] {

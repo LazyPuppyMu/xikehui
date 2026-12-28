@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
 import { paths, parseRoute } from '../src/core/routes.ts'
+import { originalLink } from '../src/core/model.ts'
+import { readCatalog } from '../tools/read-catalog.mjs'
 import { launch, load, screenshot } from './browser.mjs'
 
+const catalog = await readCatalog()
+const documents = new Map(catalog.materials.map(m => [m.id, m.url]))
+const resources = new Set([
+  ...documents.values(),
+  ...catalog.videos.map(v => v.url),
+  ...catalog.questions.map(q => originalLink(documents.get(q.materialId), q.page)),
+])
+const seenResources = new Set()
 const browser = await launch()
 const pages = [...paths.filter(path => path !== '/404'), '/compose?mode=manual','/compose?history=1',
   '/vault?tab=contribute','/vault?tab=favorites','/vault?tab=knowledge','/vault?tab=profile',
@@ -44,19 +54,28 @@ try {
       if(/Alterjoy|\bNaN\b|undefined|\[object Object\]|TODO|lorem ipsum/i.test(stats.text)) issues.add('text '+path)
       for (const a of stats.links) {
         if (a === '#content') continue
+        if (a && resources.has(a)) {
+          seenResources.add(a)
+          continue
+        }
         if (!a?.startsWith('#/') || parseRoute(a).path==='/404') issues.add('bad link '+path+' → '+a)
         links.add(a)
       }
       if (captures.has(path) && [1280,390,320].includes(width)) {
-        await screenshot(page,captures.get(path)+'-'+width, {fullPage:true})
+        // Check the whole DOM above. Very tall catalogs exceed the browser bitmap limit.
+        const fullPage = await page.evaluate(() => document.documentElement.scrollHeight < 48000)
+        await screenshot(page,captures.get(path)+'-'+width, {fullPage})
       }
       total++
     }
     console.log(width + 'px · ' + pages.length + ' 个页面状态')
   }
-  console.log(total + ' 次布局检查，' + links.size + ' 个独立链接。')
+  for (const url of resources) {
+    if (!seenResources.has(url)) issues.add('missing catalog link → ' + url)
+  }
+  console.log(total + ' 次布局检查，' + links.size + ' 个站内链接，' + seenResources.size + ' 个资料、题源与网课链接。')
   assert.deepEqual([...issues],[])
-  console.log('路由、空库、离线和多尺寸检查通过。')
+  console.log('路由、目录、离线和多尺寸检查通过。')
 } finally {
   await browser.close()
 }

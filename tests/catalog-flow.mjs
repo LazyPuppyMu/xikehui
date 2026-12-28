@@ -18,6 +18,7 @@ validateCatalog(data)
 const result = await build({logLevel:'error',build:{write:false},plugins:[{
   name:'test-in-memory-student-catalog', enforce:'pre',
   transform(_code,id) {
+    if(id.endsWith('/src/data/campus.local.json')) return {code:'{"schemaVersion":1,"materials":[],"questions":[]}',map:null}
     if(id.endsWith('/src/data/catalog.json')) return {code:JSON.stringify(data),map:null}
   },
 }]})
@@ -38,6 +39,12 @@ try {
   await main.getByText('校验资料甲',{exact:true}).waitFor()
   assert.equal(await main.getByText('校验资料乙',{exact:true}).count(),0)
   assert.equal(await main.getByRole('link',{name:'查看资料'}).getAttribute('href'),'./files/test.pdf')
+  await main.getByRole('link',{name:'校验资料甲，练 1 题'}).click()
+  await main.getByText('校验条目甲',{exact:true}).waitFor()
+  assert.equal(await main.locator('.a3-q-card').count(),1)
+  await page.reload()
+  await action('取消仅看本卷').click()
+  await main.getByText('校验条目乙',{exact:true}).waitFor()
   await goto('/practice?source=真题&q=标签甲')
   await main.getByText('校验条目甲',{exact:true}).waitFor()
   assert.equal(await main.getByText('校验条目乙',{exact:true}).count(),0)

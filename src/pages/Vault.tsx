@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import { Empty, Page, href, useSite } from '../core/Site'
+import { StudyAnswer } from './StudyAnswer'
 import './study.css'
 
 type VaultTab = 'mistakes' | 'favorites' | 'knowledge' | 'profile' | 'contribute'
@@ -765,11 +766,11 @@ export default function Vault() {
                             <p className="study-q-stem">{q.stem}</p>
 
                             {q.choices.length > 0 ? (
-                              <ul className="study-q-choices">
+                              <ol className="study-q-choices" type="A">
                                 {q.choices.map((choice, cIdx) => (
                                   <li key={`${q.id}-fc-${cIdx}`}>{choice}</li>
                                 ))}
-                              </ul>
+                              </ol>
                             ) : null}
 
                             {q.topics.length > 0 ? (
@@ -778,7 +779,7 @@ export default function Vault() {
                                   <a
                                     key={`${q.id}-ft-${topic}`}
                                     className="study-topic-chip"
-                                    href={href('/practice', { q: topic })}
+                                    href={href('/practice', { topic, course: q.courseId })}
                                   >
                                     {topic}
                                   </a>
@@ -836,22 +837,7 @@ export default function Vault() {
                               </div>
                             </div>
 
-                            {isRevealed ? (
-                              <div className="study-answer-box">
-                                {q.answer ? (
-                                  <div className="study-answer-row">
-                                    <span className="study-answer-k">参考答案</span>
-                                    <span>{q.answer}</span>
-                                  </div>
-                                ) : null}
-                                {q.explanation ? (
-                                  <div className="study-answer-row">
-                                    <span className="study-answer-k">解析说明</span>
-                                    <span>{q.explanation}</span>
-                                  </div>
-                                ) : null}
-                              </div>
-                            ) : null}
+                            {isRevealed && <StudyAnswer question={q} />}
                           </article>
                         )
                       })}

@@ -168,7 +168,7 @@ function getShareTarget(routeHash: string): {
 }
 
 export function Nav() {
-  const { path, params, notify } = useSite()
+  const { path, params, notify, user } = useSite()
   const currentPath = normalizePath(path)
   const routeHash = href(path, params)
 
@@ -395,11 +395,12 @@ export function Nav() {
           </button>
 
           <a
-            href={href('/login')}
+            href={href(user ? '/me' : '/login')}
             className="chr-login-btn"
             aria-current={isAuthActive ? 'page' : undefined}
+            title={user ? `${user.nickname}（${user.email}）` : '登录或注册习课会账号'}
           >
-            登录
+            {user ? user.nickname.slice(0, 8) : '登录'}
           </a>
 
           <button

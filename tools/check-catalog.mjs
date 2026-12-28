@@ -1,9 +1,8 @@
-import { readFile, stat } from 'node:fs/promises'
+import { stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { validateCatalog } from '../src/core/model.ts'
-const input = process.argv[2] ? resolve(process.argv[2]) : new URL('../src/data/catalog.json', import.meta.url)
-const catalog = validateCatalog(JSON.parse(await readFile(input, 'utf8')))
+import { readCatalog } from './read-catalog.mjs'
+const catalog = await readCatalog(process.argv[2] ? resolve(process.argv[2]) : undefined)
 const pub = fileURLToPath(new URL('../public/',import.meta.url))
 for (const {id,url} of [...catalog.materials,...catalog.videos]) {
   if (!url.startsWith('./files/')) continue

@@ -1,8 +1,26 @@
 # 习课会
 
+正式站 [xikehui.net](https://xikehui.net/) · [团队分工与进度](docs/team/README.md) · [协作规则](CONTRIBUTING.md) · [最近交接](docs/team/CHANGES.md) · [AI 入口](AGENTS.md)
+
+**接手前先同步。** 看任务板及对应的 [Issues](https://github.com/LazyPuppyMu/xikehui/issues) 和 [PR](https://github.com/LazyPuppyMu/xikehui/pulls)。当前已知的账号页面与冒烟测试冲突见 [QA-02](docs/team/QA-02.md)。未通过完整验证的版本不要直接部署。
+
+**新加入的前端同学先看 [FE-01 搜索与整卷入口](docs/team/FE-01.md)。** 第一轮交付搜索复现、方案和验收用例。保留现有界面，当前先不改业务代码。资料整理与前端可以并行。
+
+| 谁来做 | 从哪里开始 | 交付物 |
+| --- | --- | --- |
+| 前端同学与 Codex | [FE-01](docs/team/FE-01.md) | 搜索复现与回归矩阵 |
+| 资料负责人和 DeepSeek Harness | [DS-01](docs/team/DS-01.md) | 10 条样本判断与争议列表 |
+| 项目负责人和复核人 | [QA-01](docs/team/QA-01.md) | 独立核对、效率实测与集成决定 |
+
+仓库提供可独立运行的基础版。线上资料更多，克隆后看不到校内原卷是预期行为。无需索取生产库或 API 密钥。
+
+## 当前产品
+
 面向大学生的校园复习资料站。可以从首页搜索资料或真题，进入课程、题库、练习、组卷和个人学习库页面。
 
-目前是可离线打开的前端框架。课程、资料、题目和视频目录均为空，登录、上传、AI 助手和在线出卷尚未接入。组卷设置、速刷偏好和笔记保存在当前浏览器。
+基础目录覆盖 12 门课，包含 12 份速查表、12 份三题自测、36 道带解析的练习题和 16 个网课入口。可搜“高数 A1”“线代”或“计组”，点击资料卡上的“练 3 题”查看配套题，展开解析后可按页码核对原文。详见[资料来源与使用说明](docs/资料来源.md)。
+
+基础版 PDF 和题库可离线浏览，外部网课需要联网。组卷设置、选题、收藏、速刷偏好和笔记可保存在当前浏览器。前端已有账号表单和同步请求，基础版不提供对应服务端，注册、邮件与云同步尚未端到端验收。不要在测试页输入真实凭据。上传、AI 助手和在线出卷仍未开放。
 
 ## 本地运行
 
@@ -13,7 +31,14 @@ npm ci
 npm run dev
 ```
 
-执行 `npm run build` 可生成单文件版，双击 `dist/index.html` 即可离线打开。课程与资料目录位于 [src/data/catalog.json](src/data/catalog.json)，修改后可运行 `npm run catalog` 检查格式。
+执行 `npm run build` 后双击 `dist/index.html`。移动站点时请保留同级的 `files` 文件夹，否则 PDF 无法打开。
+
+## 两种构建
+
+- `npm run build:base` 生成 `dist-base/`，仅读取[基础目录](src/data/catalog.json)及其引用的本地文件。需要对外提供基础版时使用此目录。
+- `npm run build` 生成 `dist/`。本机若存在 `src/data/campus.local.json`，将合并校内资料和题目。补充目录包含 `schemaVersion`（取值 1）、`materials` 和 `questions`，也可用 `courses` 增补本地课程。补充课程的编号须与基础目录及其他新增课程区分。资料可引用合并后的课程编号。非真题资料缺少年份依据时用 `year: 0`，真题需填写学年起始年份。
+- 校内 PDF 放在 `public/files/campus/`，补充目录中的路径以 `./files/campus/` 开头。补充文件与两个构建目录已排除在 Git 跟踪之外。
+- 修改数据后运行 `npm run catalog` 校验合并目录和文件。运行 `npm run catalog -- src/data/catalog.json` 可单独核对基础目录。使用本机资料时请勿对外发布整份 `dist/` 或 `public/`。
 
 ## 在主站查看动画
 

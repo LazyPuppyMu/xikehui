@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-base/
 .taste-skill/
 .work/
 .env*
@@ -9,3 +10,6 @@ dist/
 Thumbs.db
 test-results/
 playwright-report/
+# Separate the campus archive from content intended for the public repository.
+/src/data/campus.local.json
+/public/files/campus/

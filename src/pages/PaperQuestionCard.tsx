@@ -158,7 +158,7 @@ export function PaperQuestionCard({
               </p>
             </div>
             <div className="a3-q-answer-block">
-              <span className="a3-q-answer-label">解析说明</span>
+              <span className="a3-q-answer-label">{question.source === '真题' ? '习课会整理解析' : '解析说明'}</span>
               <p className="a3-q-answer-text">
                 {question.explanation.trim() ? question.explanation : '暂未附解析说明'}
               </p>

@@ -230,6 +230,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  max-height: min(42vh, 360px);
+  overflow-y: auto;
+  padding: 3px;
 }
 
 .a3-topic-chip {

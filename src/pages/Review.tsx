@@ -15,6 +15,8 @@ import {
   Target,
 } from 'lucide-react'
 import { Empty, Page, SearchBox, href, useSite } from '../core/Site'
+import { courseTerms, matchesSearchTokens } from '../core/search'
+import { StudyAnswer } from './StudyAnswer'
 import './study.css'
 
 type SourceOption = 'all' | '真题' | '练习题'
@@ -125,6 +127,8 @@ export default function Review() {
     return counts
   }, [catalog.questions])
 
+  const available = catalog.courses.filter(course => courseQuestionCounts.has(course.id))
+
   const courseTopicCounts = useMemo(() => {
     const map = new Map<string, Set<string>>()
     for (const q of catalog.questions) {
@@ -201,8 +205,9 @@ export default function Review() {
       return a.name.localeCompare(b.name, 'zh-CN')
     })
     if (!knowledgeKeyword) return list
-    const lower = knowledgeKeyword.toLowerCase()
-    return list.filter((item) => item.name.toLowerCase().includes(lower))
+    return list.filter(item => matchesSearchTokens(knowledgeKeyword, [
+      item.name, ...Array.from(item.courses, courseTerms),
+    ]))
   }, [catalog.questions, selectedCourse, courseMap, knowledgeKeyword])
 
   const handleSelectCourse = (courseId: string) => {
@@ -266,7 +271,7 @@ export default function Review() {
   )
 
   const pageRight = isKnowledge ? (
-    <SearchBox placeholder="筛选考点关键词" label="筛选" />
+    <SearchBox placeholder="搜索课程或考点" label="筛选" />
   ) : (
     <a className="btn" href={href('/practice', practiceQuery)}>
       去题库找题
@@ -306,7 +311,7 @@ export default function Review() {
               <div className="study-field">
                 <div className="study-field-label">
                   <span>选择课程</span>
-                  <span>{catalog.courses.length} 门</span>
+                  <span>{available.length} 门</span>
                 </div>
                 <div className="study-course-list" role="group" aria-label="按课程筛选">
                   <button
@@ -318,7 +323,7 @@ export default function Review() {
                     <span className="study-course-name">全部课程</span>
                     <span className="study-course-count">{catalog.questions.length}</span>
                   </button>
-                  {catalog.courses.map((course) => {
+                  {available.map((course) => {
                     const active = selectedCourse === course.id
                     return (
                       <button
@@ -336,7 +341,7 @@ export default function Review() {
                     )
                   })}
                 </div>
-                {catalog.courses.length === 0 ? (
+                {available.length === 0 ? (
                   <p className="study-course-hint">当前暂未收录课程，默认按全部课程筛选</p>
                 ) : null}
               </div>
@@ -557,11 +562,11 @@ export default function Review() {
                         <p className="study-q-stem">{q.stem}</p>
 
                         {q.choices.length > 0 ? (
-                          <ul className="study-q-choices">
+                          <ol className="study-q-choices" type="A">
                             {q.choices.map((choice, cIdx) => (
                               <li key={`${q.id}-c-${cIdx}`}>{choice}</li>
                             ))}
-                          </ul>
+                          </ol>
                         ) : null}
 
                         {q.topics.length > 0 ? (
@@ -570,7 +575,7 @@ export default function Review() {
                               <a
                                 key={`${q.id}-${topic}`}
                                 className="study-topic-chip"
-                                href={href('/practice', { q: topic })}
+                                href={href('/practice', { topic, course: q.courseId })}
                               >
                                 {topic}
                               </a>
@@ -629,22 +634,7 @@ export default function Review() {
                           </div>
                         </div>
 
-                        {isRevealed ? (
-                          <div className="study-answer-box">
-                            {q.answer ? (
-                              <div className="study-answer-row">
-                                <span className="study-answer-k">参考答案</span>
-                                <span>{q.answer}</span>
-                              </div>
-                            ) : null}
-                            {q.explanation ? (
-                              <div className="study-answer-row">
-                                <span className="study-answer-k">解析说明</span>
-                                <span>{q.explanation}</span>
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : null}
+                        {isRevealed && <StudyAnswer question={q} />}
                       </article>
                     )
                   })}
@@ -674,7 +664,7 @@ export default function Review() {
                 <span className="study-course-name">全部课程</span>
                 <span className="study-course-count">{allTopicCount}</span>
               </button>
-              {catalog.courses.map((course) => {
+              {available.map((course) => {
                 const active = selectedCourse === course.id
                 return (
                   <button
@@ -693,7 +683,7 @@ export default function Review() {
               })}
             </div>
 
-            {catalog.courses.length === 0 ? (
+            {available.length === 0 ? (
               <p className="study-course-hint">当前暂未收录课程，有题后会自动汇总考点</p>
             ) : null}
           </aside>
@@ -783,7 +773,7 @@ export default function Review() {
                     <a
                       key={topic.name}
                       className="study-topic-card"
-                      href={href('/practice', { q: topic.name })}
+                      href={href('/practice', { topic: topic.name, course: selectedCourse })}
                     >
                       <div className="study-topic-info">
                         <span className="study-topic-name">{topic.name}</span>

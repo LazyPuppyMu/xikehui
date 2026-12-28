@@ -12,9 +12,11 @@ import {
   FileText,
   Folder,
   Layers,
+  Lock,
   RotateCcw,
 } from 'lucide-react'
 import { Empty, Page, SearchBox, href, useSite } from '../core/Site'
+import { courseTerms, matchesSearchTokens } from '../core/search'
 import {
   ActiveFilterBar,
   ResourceFilters,
@@ -22,7 +24,6 @@ import {
   getSafeExternalUrl,
   getUrlHostLabel,
   getYearRangeLabel,
-  matchesSearchTokens,
   matchesYearRange,
   normalizeYearRange,
 } from './ResourceFilters'
@@ -94,7 +95,8 @@ function parseDateTimestamp(raw: string): number {
 }
 
 export default function Library(): ReactNode {
-  const { params, update, catalog } = useSite()
+  const { params, update, catalog, user, campusFileHref } = useSite()
+  const isOnlineHttp = typeof window !== 'undefined' && (window.location.protocol === 'https:' || window.location.protocol === 'http:')
   const currentYear = new Date().getFullYear()
 
   const query = params.q?.trim() ?? ''
@@ -109,18 +111,34 @@ export default function Library(): ReactNode {
     return new Map(catalog.courses.map((course) => [course.id, course]))
   }, [catalog.courses])
 
+  const paperIndex = useMemo(() => {
+    const index = new Map<string, { count: number; terms: string[] }>()
+    for (const q of catalog.questions) {
+      const entry = index.get(q.materialId) ?? { count: 0, terms: [] }
+      entry.count++
+      entry.terms.push(...q.topics, q.stem)
+      index.set(q.materialId, entry)
+    }
+    return index
+  }, [catalog.questions])
+
   const searchFiltered = useMemo(() => {
+    if (!query) return catalog.materials
     return catalog.materials.filter((material) => {
       const course = courseMap.get(material.courseId)
       return matchesSearchTokens(query, [
         material.title,
         material.category,
         Number.isFinite(material.year) && material.year > 0 ? String(material.year) : undefined,
-        course?.name,
+        courseTerms(course?.name),
         course?.group,
+        material.hasAnswer ? '含答案 参考答案' : undefined,
+        material.url.startsWith('./files/campus/') ? '西南科技大学 西南科大 西科大 SWUST 校内' : undefined,
+        getUrlHostLabel(material.url) ?? undefined,
+        paperIndex.get(material.id)?.terms.join(' '),
       ])
     })
-  }, [catalog.materials, courseMap, query])
+  }, [catalog.materials, courseMap, paperIndex, query])
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<CategoryValue, number>([
@@ -323,6 +341,7 @@ export default function Library(): ReactNode {
 
   const hasAnyCriteria = chips.length > 0 || Boolean(selectedSort)
   const isCatalogEmpty = catalog.materials.length === 0
+  const showDownloads = selectedSort === 'downloads' || catalog.materials.some(m => m.downloads > 0)
 
   return (
     <Page
@@ -333,10 +352,13 @@ export default function Library(): ReactNode {
             <CloudUpload size={15} aria-hidden="true" />
             <span>贡献资料</span>
           </a>
-          <span className="res-sub-note">在线上传暂未开放，可先查看投稿说明</span>
+          <span className="res-sub-note">
+            {isCatalogEmpty ? '在线上传暂未开放，可先查看投稿说明'
+              : `${new Set(catalog.materials.map(m => m.courseId)).size} 门课程 · 试卷按学年起始年份筛选`}
+          </span>
         </div>
       }
-      right={<SearchBox placeholder="搜索资料名称、课程或年份" label="搜索" />}
+      right={<SearchBox placeholder="搜课程、考点或年份，如高数 A1" label="搜索" />}
     >
       <div className="res-topbar">
         <div className="res-tabs-scroll">
@@ -365,6 +387,7 @@ export default function Library(): ReactNode {
         <div className="res-topbar-right">
           <div className="segmented" role="group" aria-label="资料排序">
             {SORT_OPTIONS.map((option) => {
+              if (!showDownloads && option.value === 'downloads') return null
               const isActive = selectedSort === option.value
               return (
                 <button
@@ -475,12 +498,13 @@ export default function Library(): ReactNode {
                 const categoryLabel = normalizeMaterialCategory(material.category)
                 const safeUrl = getSafeExternalUrl(material.url)
                 const hostLabel = safeUrl ? getUrlHostLabel(safeUrl) : null
+                const questionCount = paperIndex.get(material.id)?.count ?? 0
                 const formattedDate = formatSafeDate(material.date)
                 const hasValidYear =
                   Number.isFinite(material.year) && material.year > 1900 && material.year < 2200
                 const hasValidPages = Number.isFinite(material.pages) && material.pages > 0
                 const hasValidDownloads =
-                  Number.isFinite(material.downloads) && material.downloads >= 0
+                  Number.isFinite(material.downloads) && material.downloads > 0
 
                 return (
                   <article key={material.id} className="res-card">
@@ -514,6 +538,13 @@ export default function Library(): ReactNode {
                           <span className="res-card-course-name" title={course.name}>
                             {course.name}
                           </span>
+                          {questionCount > 0 && (
+                            <a className="res-paper-drill" href={href('/practice', {material: material.id})}
+                              aria-label={`${material.title}，练 ${questionCount} 题`}>
+                              <ClipboardList size={14} aria-hidden="true" />
+                              练 {questionCount} 题
+                            </a>
+                          )}
                         </div>
                       )}
 
@@ -536,7 +567,7 @@ export default function Library(): ReactNode {
                             <span>{Math.floor(material.downloads)} 次下载</span>
                           </span>
                         )}
-                        {formattedDate && <span className="res-meta-item">{formattedDate}</span>}
+                        {formattedDate && <span className="res-meta-item">收录于 {formattedDate}</span>}
                       </div>
                     </div>
 
@@ -545,15 +576,25 @@ export default function Library(): ReactNode {
                         {hostLabel ?? (material.hasAnswer ? '含参考答案' : categoryLabel)}
                       </span>
                       {safeUrl ? (
-                        <a
-                          className="res-card-link"
-                          href={safeUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <span>查看资料</span>
-                          <ArrowUpRight size={14} aria-hidden="true" />
-                        </a>
+                        isOnlineHttp && !user && safeUrl.startsWith('./files/campus/') ? (
+                          <a
+                            className="res-card-link"
+                            href={href('/login', { needAuth: '1' })}
+                          >
+                            <Lock size={14} aria-hidden="true" />
+                            <span>登录后查看</span>
+                          </a>
+                        ) : (
+                          <a
+                            className="res-card-link"
+                            href={campusFileHref(safeUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <span>查看资料</span>
+                            <ArrowUpRight size={14} aria-hidden="true" />
+                          </a>
+                        )
                       ) : (
                         <span className="res-card-link-disabled" aria-disabled="true">
                           暂未提供链接

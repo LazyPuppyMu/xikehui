@@ -7,6 +7,7 @@ import {
   X,
 } from 'lucide-react';
 import { Empty, Page, SearchBox, href, useSite } from '../core/Site';
+import { courseTerms, matchesSearchTokens } from '../core/search';
 import { PaperQuestionCard } from './PaperQuestionCard';
 import { DEFAULT_QUESTION_KINDS, PaperSubnav } from './PaperSubnav';
 import './practice.css';
@@ -34,6 +35,7 @@ export default function Practice(): ReactNode {
 
   const queryText = (params.q ?? '').trim();
   const activeCourse = params.course ?? '';
+  const activeMaterial = params.material ?? '';
   const activeSource = normalizeSource(params.source);
   const activeKind = params.kind ?? '';
   const activeTopic = params.topic ?? '';
@@ -54,40 +56,27 @@ export default function Practice(): ReactNode {
     return map;
   }, [catalog.materials]);
 
+  const available = useMemo(() => {
+    const ids = new Set(catalog.questions.map(q => q.courseId));
+    return catalog.courses.filter(course => ids.has(course.id));
+  }, [catalog.courses, catalog.questions]);
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
   const basketSet = useMemo(() => new Set(basket), [basket]);
 
   const scopeQuestions = useMemo(() => {
-    const tokens = queryText
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((part) => part.length > 0);
-
     return catalog.questions.filter((q) => {
+      if (activeMaterial && q.materialId !== activeMaterial) return false;
       if (activeCourse && q.courseId !== activeCourse) return false;
       if (activeSource && q.source !== activeSource) return false;
-      if (tokens.length > 0) {
-        const courseName = courseNameMap.get(q.courseId) ?? '';
-        const materialTitle = materialMap.get(q.materialId)?.title ?? '';
-        const haystack = [
-          q.stem,
-          q.kind,
-          q.source,
-          courseName,
-          materialTitle,
-          q.topics.join(' '),
-          q.choices.join(' '),
-        ]
-          .join(' ')
-          .toLowerCase();
-        for (const token of tokens) {
-          if (!haystack.includes(token)) return false;
-        }
-      }
-      return true;
+      if (!queryText) return true;
+      return matchesSearchTokens(queryText, [
+        q.stem, q.kind, q.source, courseTerms(courseNameMap.get(q.courseId)),
+        materialMap.get(q.materialId)?.title, ...q.topics, ...q.choices,
+      ]);
     });
   }, [
     catalog.questions,
+    activeMaterial,
     activeCourse,
     activeSource,
     queryText,
@@ -109,19 +98,14 @@ export default function Practice(): ReactNode {
       counts.set(q.kind, (counts.get(q.kind) ?? 0) + 1);
     }
 
-    const allKinds = new Set<string>();
-    for (const q of catalog.questions) {
-      if (!activeCourse || q.courseId === activeCourse) {
-        allKinds.add(q.kind);
-      }
-    }
+    const allKinds = new Set(counts.keys());
     if (activeKind) allKinds.add(activeKind);
 
     return Array.from(allKinds).map((kind) => ({
       label: kind,
       count: counts.get(kind) ?? 0,
     }));
-  }, [catalog.questions, scopeQuestions, activeCourse, activeKind, activeTopic]);
+  }, [catalog.questions, scopeQuestions, activeKind, activeTopic]);
 
   const topicOptions = useMemo(() => {
     if (catalog.questions.length === 0) return [];
@@ -134,21 +118,14 @@ export default function Practice(): ReactNode {
       }
     }
 
-    const allTopics = new Set<string>();
-    for (const q of catalog.questions) {
-      if (!activeCourse || q.courseId === activeCourse) {
-        for (const topic of q.topics) {
-          allTopics.add(topic);
-        }
-      }
-    }
+    const allTopics = new Set(counts.keys());
     if (activeTopic) allTopics.add(activeTopic);
 
     return Array.from(allTopics).map((topic) => ({
       label: topic,
       count: counts.get(topic) ?? 0,
     }));
-  }, [catalog.questions, scopeQuestions, activeCourse, activeKind, activeTopic]);
+  }, [catalog.questions, scopeQuestions, activeKind, activeTopic]);
 
   const filteredQuestions = useMemo(() => {
     return scopeQuestions.filter((q) => {
@@ -159,6 +136,7 @@ export default function Practice(): ReactNode {
   }, [scopeQuestions, activeKind, activeTopic]);
 
   const activeFilterCount =
+    (activeMaterial ? 1 : 0) +
     (queryText ? 1 : 0) +
     (activeCourse ? 1 : 0) +
     (activeSource ? 1 : 0) +
@@ -169,6 +147,7 @@ export default function Practice(): ReactNode {
 
   function clearAllFilters(): void {
     update({
+      material: undefined,
       q: undefined,
       course: undefined,
       source: undefined,
@@ -179,6 +158,7 @@ export default function Practice(): ReactNode {
 
   function handleSelectCourse(courseId: string | undefined): void {
     update({
+      material: undefined,
       course: courseId,
       topic: undefined,
     });
@@ -186,6 +166,7 @@ export default function Practice(): ReactNode {
 
   function handleSelectSource(nextSource: SourceFilter): void {
     update({
+      material: undefined,
       source: nextSource || undefined,
     });
   }
@@ -244,7 +225,7 @@ export default function Practice(): ReactNode {
               >
                 全部课程
               </button>
-              {catalog.courses.map((course) => {
+              {available.map((course) => {
                 const isSelected = activeCourse === course.id;
                 return (
                   <button
@@ -460,6 +441,19 @@ export default function Practice(): ReactNode {
 
               {activeFilterCount > 0 ? (
                 <div className="a3-active-filters" aria-label="当前筛选条件">
+                  {activeMaterial ? (
+                    <button
+                      type="button"
+                      className="a3-active-pill"
+                      aria-label="取消仅看本卷"
+                      onClick={() => update({ material: undefined })}
+                    >
+                      <span title={materialMap.get(activeMaterial)?.title}>
+                        {materialMap.get(activeMaterial)?.title ?? '未找到对应资料'}
+                      </span>
+                      <X size={13} aria-hidden="true" />
+                    </button>
+                  ) : null}
                   {queryText ? (
                     <button
                       type="button"

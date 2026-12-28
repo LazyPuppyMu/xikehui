@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { href, parseRoute, paths } from '../src/core/routes.ts'
-import { validateCatalog, parseLocal, toggleId, originalLink } from '../src/core/model.ts'
+import { validateCatalog, parseLocal, toggleId, originalLink, studentCatalog } from '../src/core/model.ts'
+import { courseTerms, matchesSearchTokens } from '../src/core/search.ts'
 import { fixture } from './fixture.mjs'
 
 const catalog = JSON.parse(readFileSync(new URL('../src/data/catalog.json', import.meta.url)))
@@ -24,6 +25,45 @@ test('当前学生目录通过契约校验，空目录也可以使用', () => {
   assert.equal(validateCatalog(catalog).schemaVersion, 1)
   const empty = { schemaVersion: 1, courses:[], materials:[], questions:[], videos:[] }
   assert.deepEqual(validateCatalog(empty),empty)
+})
+test('检索兼容课程简称、全角字母和多条件，区分 A1 和 A2', () => {
+  const fields = [courseTerms('高等数学A1'), '微积分', '2024']
+  assert.ok(matchesSearchTokens('高数Ａ１ 微积分', fields))
+  assert.ok(matchesSearchTokens('高等数学 a1 ２０２４', fields))
+  assert.equal(matchesSearchTokens('高数A2', fields), false)
+  assert.ok(matchesSearchTokens('线代', [courseTerms('线性代数')]))
+  assert.ok(matchesSearchTokens('概统', [courseTerms('概率论与数理统计')]))
+  assert.ok(matchesSearchTokens('计组', [courseTerms('计算机组成原理')]))
+  assert.equal(matchesSearchTokens('大物', [courseTerms('大学化学')]), false)
+})
+test('本地目录可选，合并不改写基础目录，拒绝重复、越界和无效关联', () => {
+  const data = fixture()
+  const local = {
+    schemaVersion: 1,
+    materials: [{...data.materials[0], id:'ml', url:'./files/campus/paper.pdf'}],
+    questions: [{...data.questions[0], id:'ql', materialId:'ml'}],
+  }
+  assert.deepEqual(studentCatalog(data), data)
+  assert.deepEqual(studentCatalog(data, local).questions.map(q => q.id), ['ql', 'q'])
+  const extended = structuredClone(local)
+  extended.courses = [{ id: 'local-only', name: '校内课程', group: '本地' }]
+  extended.materials[0].courseId = extended.questions[0].courseId = 'local-only'
+  assert.equal(studentCatalog(data, extended).courses.length, 2)
+  extended.materials[0].year = 0
+  assert.throws(() => studentCatalog(data, extended))
+  extended.materials[0].category = '复习资料'
+  assert.equal(studentCatalog(data, extended).materials[0].year, 0)
+  assert.throws(() => studentCatalog(data, {...local, courses: data.courses}))
+  assert.deepEqual(data, fixture())
+  for (const edit of [
+    d=>d.courses={}, d=>d.materials[0].id='m', d=>d.questions[0].id='q',
+    d=>d.materials[0].url='./files/sample.pdf', d=>d.materials[0].courseId='unknown',
+    d=>d.questions[0].page=3, d=>d.questions[0].materialId='missing',
+  ]) {
+    const invalid = structuredClone(local)
+    edit(invalid)
+    assert.throws(() => studentCatalog(data, invalid))
+  }
 })
 test('跳转原卷保留本地路径或 HTTPS 查询，仅 PDF 添加页码', () => {
   assert.equal(originalLink('./files/试卷 A.pdf',2),'./files/试卷 A.pdf#page=2')

@@ -81,7 +81,8 @@ export function validateCatalog(raw: unknown): Catalog {
         check(typeof item.teacher === 'string', where + ' 教师字段需为字符串')
         continue
       }
-      check(positive(item.year) && item.year >= 1900 && item.year <= 9999 && validDate(item.date), where + ' 检查年份或日期')
+      const undated = item.year === 0 && item.category !== '真题'
+      check((undated || (positive(item.year) && item.year >= 1900 && item.year <= 9999)) && validDate(item.date), where + ' 检查年份或日期')
       check(positive(item.pages) && (item.downloads === 0 || positive(item.downloads)), where + ' 检查页数或下载量')
       check(typeof item.hasAnswer === 'boolean' && text(item.category) &&
         ['真题','教材','练习题','复习资料','其他资料'].includes(item.category), where + ' 检查资料类别和答案标记')
@@ -89,6 +90,25 @@ export function validateCatalog(raw: unknown): Catalog {
     }
   }
   return raw as unknown as Catalog
+}
+
+/** The private supplement can extend the course list. Check both catalogs together. */
+export function studentCatalog(base:unknown, supplement?:unknown):Catalog {
+  const catalog = validateCatalog(base)
+  if (supplement === undefined) return catalog
+  check(record(supplement) && supplement.schemaVersion === 1 &&
+    Object.keys(supplement).every(k => ['schemaVersion','courses','materials','questions'].includes(k)) &&
+    (supplement.courses === undefined || Array.isArray(supplement.courses)) &&
+    Array.isArray(supplement.materials) && Array.isArray(supplement.questions), '校内补充目录格式有误')
+  check(supplement.materials.every(m => record(m) && text(m.url) && m.url.startsWith('./files/campus/')),
+    '校内原卷应保存到专用文件夹')
+  const combined = validateCatalog({
+    ...catalog,
+    courses: [...catalog.courses, ...(supplement.courses ?? [])],
+    materials: [...supplement.materials, ...catalog.materials],
+    questions: [...supplement.questions, ...catalog.questions],
+  })
+  return combined
 }
 
 export function originalLink(url:string, page:number) {
