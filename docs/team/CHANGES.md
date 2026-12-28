@@ -1,5 +1,9 @@
 # 近期交接
 
+## 2026-12-28 · 第三轮复核
+
+基线 6aaaf81。已对照 [PR #2](https://github.com/LazyPuppyMu/xikehui/pull/2)、[PR #3](https://github.com/LazyPuppyMu/xikehui/pull/3)、[PR #4](https://github.com/LazyPuppyMu/xikehui/pull/4)。[最新决策](ROUND-03.md)与[资料复核](results/DS-02.md)只涉及文档。后端先核能力接口，反重力优先处理共享访问入口，前端队友再整合搜索，资料组继续补证。测试文件仍是计划，未部署或开始 HSTS 观察。
+
 用于从上次工作恢复。实时进度看同号 Issue / PR，任务定义和状态见[任务板](README.md)。新记录放在上一条之前。格式为日期、任务号、基线、变化、影响、验证、未完成项和接手人。精确合并提交见关联 PR 或本文件的 Git 历史。
 
 ## 2026-12-28 · 协作基线与首次分工
