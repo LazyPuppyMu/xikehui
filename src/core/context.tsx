@@ -41,7 +41,8 @@ declare global {
 const campus = import.meta.glob('../data/campus.local.json', { eager: true, import: 'default' })
 const catalog = studentCatalog(data, campus['../data/campus.local.json'])
 const questionIds = catalog.questions.map(q => q.id)
-const storageKey = 'xikehui.student.v1'
+const papersOnly = import.meta.env.MODE === 'papers'
+const storageKey = papersOnly ? 'xikehui.papers.v1' : 'xikehui.student.v1'
 const authTokenKey = 'xikehui.auth.token.v1'
 const DEFAULT_TIMEOUT_MS = 4000
 
@@ -192,7 +193,7 @@ function useAppState() {
   const syncTimer = useRef<number>(0)
   const current = useRef(state)
   const userRef = useRef<AuthUser | null>(null)
-  const tokenRef = useRef<string>(readAuthToken())
+  const tokenRef = useRef<string>(papersOnly ? '' : readAuthToken())
   const serviceStatusRef = useRef<AuthServiceStatus>(authServiceStatus)
   const capabilitiesRef = useRef<AuthCapabilities>(EMPTY_CAPABILITIES)
 
@@ -574,6 +575,7 @@ function useAppState() {
   }, [resetSessionMemory, restoreSession])
 
   useEffect(() => {
+    if (papersOnly) return
     void probeAuthService()
     return () => {
       probeSeqRef.current += 1
@@ -602,7 +604,11 @@ function useAppState() {
     }
   }, [])
 
-  useEffect(() => { document.title = '习课会 · ' + viewTitle(route) }, [route])
+  useEffect(() => {
+    const title = route.path === '/' ? '免费真题' : route.path === '/compose' ? '基础组卷'
+      : route.path === '/practice' ? '挑选题目' : '历年原卷'
+    document.title = '习课会 · ' + (papersOnly ? title : viewTitle(route))
+  }, [route])
   useLayoutEffect(() => {
     document.documentElement.dataset.motion = state.preferences.motion === 'reduce' ? 'reduce' : 'system'
   }, [state.preferences.motion])

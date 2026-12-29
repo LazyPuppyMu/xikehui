@@ -10,6 +10,7 @@ import Review from './pages/Review'
 import Courses from './pages/Courses'
 import Vault from './pages/Vault'
 import Support from './pages/Support'
+import Papers from './papers/Papers'
 
 function NotFound() {
   return <Page title="找不到页面">
@@ -60,5 +61,5 @@ function Screens() {
 }
 
 export function App() {
-  return <SiteProvider><Screens/></SiteProvider>
+  return <SiteProvider>{import.meta.env.MODE === 'papers' ? <Papers/> : <Screens/>}</SiteProvider>
 }
