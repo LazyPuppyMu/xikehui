@@ -23,13 +23,14 @@ type Scope = { course?: string; material?: string; source?: Question['source'] |
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase().trim()
 const compact = (text: string) => normalize(text).replace(/\s+/g, '')
 const edition = /([a-d])\s*卷/
+const schoolYear = /(?<!\d)((?:19|20)\d{2})(?:\s*[-–—~至/]\s*(\d{4}))?(?:学年|年)?(?!\d)/
 
 // Match against catalogue course names, never a letter in a title or a choice.
 function courseIndex(courses: Course[]) {
   const names = new Map<string, Set<string>>()
   for (const course of courses) {
     const name = compact(course.name)
-    const stem = name.replace(/[a-z]\d*$/, '')
+    const stem = name.replace(/(?<=[\u4e00-\u9fff])[a-z]\d*$/, '')
     const terms = aliases.find(([full]) => full === stem) ?? [stem]
     const suffix = name.slice(stem.length)
     for (const term of terms) {
@@ -42,18 +43,16 @@ function courseIndex(courses: Course[]) {
   }
   const longest = [...names.keys()].filter(Boolean).sort((a, b) => b.length - a.length)
   return (text: string) => {
-    const joined = compact(text)
+    const chars = [...text.matchAll(/\S/g)]
+    const joined = chars.map(match => match[0]).join('')
     const name = longest.find(term => joined.includes(term))
     if (!name) return { rest: text }
     const start = joined.indexOf(name)
-    const end = start + name.length
-    // An unavailable level (e.g. 线代C or 高数A3) must not fall back to the family.
-    if (/^[a-z0-9]/.test(joined.slice(end))) return { ids: new Set<string>(), rest: '' }
-    let offset = 0
-    const rest = text.replace(/\S/g, ch => {
-      const pos = offset++
-      return pos >= start && pos < end ? ' ' : ch
-    })
+    const end = chars[start + name.length - 1].index + 1
+    const tail = text.slice(end)
+    // Reject unknown levels without swallowing a separate keyword such as "Taylor".
+    if (/^\s*(?:[a-z]\d*|\d+)(?![a-z0-9])/.test(tail)) return { ids: new Set<string>(), rest: '' }
+    const rest = text.slice(0, chars[start].index) + ' ' + tail
     return { ids: names.get(name), rest }
   }
 }
@@ -62,20 +61,20 @@ function parseQuery(input: string, findCourse: ReturnType<typeof courseIndex>) {
   let text = normalize(input)
   const paper = text.match(edition)?.[1]
   text = text.replace(edition, ' ')
-  const year = text.match(/(?<![a-z0-9])((?:19|20)\d{2})(?:\s*[-–—~至/]\s*(\d{4}))?(?:学年|年)?(?!\d)/)
+  const year = text.match(schoolYear)
   if (year) text = text.replace(year[0], ' ')
-  const answer = text.match(/(?:不含|无|含|附|有|参考)?答案/)?.[0]
-  const group = text.match(/重修班?|常规班?/)?.[0]
+  const answer = text.match(/(?:不含|无|含|附|有)?(?:参考)?答案/)?.[0]
+  const group = text.match(/(重修|常规)班?/)
   const exam = /真题|试卷|原卷/.test(text)
   if (answer) text = text.replace(answer, ' ')
-  if (group) text = text.replace(group, ' ')
+  if (group) text = text.replace(group[0], ' ')
   const { ids, rest } = findCourse(text.replace(/真题|试卷|原卷/g, ' '))
   return {
     ids, paper, exam,
     year: year ? Number(year[1]) : undefined,
     invalid: Boolean(year?.[2] && Number(year[2]) !== Number(year[1]) + 1) || /[a-z]{2,}\d{5,}/.test(text),
     withAnswer: answer ? !/^(不含|无)/.test(answer) : undefined,
-    group, terms: rest.split(/\s+/).filter(Boolean),
+    group: group?.[1], terms: rest.split(/\s+/).filter(Boolean),
   }
 }
 
@@ -97,7 +96,7 @@ export function createCatalogSearch(catalog: Catalog) {
     return {
       item, title, paper: title.match(edition)?.[1],
       common: normalize(common),
-      text: normalize([common, course?.group, ...topics.get(item.id) ?? []].join(' ')),
+      text: normalize([common, course?.group, ...(topics.get(item.id) ?? [])].join(' ')),
     }
   })
 
@@ -115,7 +114,8 @@ export function createCatalogSearch(catalog: Catalog) {
       if (q.paper && q.paper !== paper) continue
       if (q.year && item.year !== q.year) continue
       if (q.withAnswer !== undefined && item.hasAnswer !== q.withAnswer) continue
-      if (q.group ? !title.includes(q.group.slice(0, 2)) : q.ids && title.includes('重修')) continue
+      if (q.group && !title.includes(q.group)) continue
+      if (!q.group && q.ids && !scope.material && title.includes('重修')) continue
       eligible.set(item.id, common)
       if (scope.source && item.category !== scope.source) continue
       if (q.terms.every(term => text.includes(term))) materials.push(item)

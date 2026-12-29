@@ -17,7 +17,7 @@ const files = [
   paper('丙', 0, '自测', {category:'练习题',year:0}),
   paper('丁', 2, '重修班 B卷', {year:2024}),
   paper('戊', 2, '常规班期末 A 卷', {hasAnswer:true}),
-  paper('数1', 3, '期末', {hasAnswer:true}),
+  paper('数1', 3, '期末 Taylor', {hasAnswer:true}),
   paper('数2', 4, '复习资料', {category:'复习资料'}),
   paper('数3', 5, '高数A1 对照'),
   paper('物2', 6, 'LX240032 非该课考核依据', {category:'复习资料'}),
@@ -65,6 +65,9 @@ test('课程家族、简称、年份和组合词按课程与起始年判断', ()
     expectIds(q, ['概'], ['概1'])
   }
   expectIds('线代B 2023–2024', ['甲'])
+  expectIds('线代B2023年真题', ['甲'])
+  expectIds('高数 A1 Taylor', ['数1'])
+  expectIds('高数A3', [])
   expectIds('线代B 2025', [])
   expectIds('线代B 2023-2025', [])
   expectIds('LX240032', [])
@@ -74,6 +77,8 @@ test('按文件判断答案与班型，少量题解不等于文件有答案', ()
   expectIds('线代B 常规班', ['甲'])
   expectIds('重修', ['丁'])
   expectIds('线代B重修班 B卷 2024', ['丁'])
+  expectIds('线代B', ['丁'], [], {material:'丁'})
+  expectIds('线代B附参考答案', ['甲'])
   expectIds('线代B 重修 A卷', [])
   expectIds('附答案', ['甲','数1'])
   for (const q of ['高数A1答案','高数Ａ１ 答案','高数A1 含答案']) expectIds(q, ['数1'])

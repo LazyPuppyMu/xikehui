@@ -7,7 +7,7 @@ import {
   X,
 } from 'lucide-react';
 import { Empty, Page, SearchBox, href, useSite } from '../core/Site';
-import { courseTerms, matchesSearchTokens } from '../core/search';
+import { createCatalogSearch } from '../core/search';
 import { PaperQuestionCard } from './PaperQuestionCard';
 import { DEFAULT_QUESTION_KINDS, PaperSubnav } from './PaperSubnav';
 import './practice.css';
@@ -63,26 +63,13 @@ export default function Practice(): ReactNode {
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
   const basketSet = useMemo(() => new Set(basket), [basket]);
 
-  const scopeQuestions = useMemo(() => {
-    return catalog.questions.filter((q) => {
-      if (activeMaterial && q.materialId !== activeMaterial) return false;
-      if (activeCourse && q.courseId !== activeCourse) return false;
-      if (activeSource && q.source !== activeSource) return false;
-      if (!queryText) return true;
-      return matchesSearchTokens(queryText, [
-        q.stem, q.kind, q.source, courseTerms(courseNameMap.get(q.courseId)),
-        materialMap.get(q.materialId)?.title, ...q.topics, ...q.choices,
-      ]);
-    });
-  }, [
-    catalog.questions,
-    activeMaterial,
-    activeCourse,
-    activeSource,
-    queryText,
-    courseNameMap,
-    materialMap,
-  ]);
+  const search = useMemo(() => createCatalogSearch(catalog), [catalog]);
+  const { questions: scopeQuestions, materials } = useMemo(() => search(queryText, {
+    course: activeCourse,
+    material: activeMaterial,
+    source: activeSource,
+  }), [search, queryText, activeCourse, activeMaterial, activeSource]);
+  const showExamFiles = activeSource === '真题' && !activeKind && !activeTopic;
 
   const kindOptions = useMemo(() => {
     if (catalog.questions.length === 0) {
@@ -426,6 +413,7 @@ export default function Practice(): ReactNode {
           <section className="a3-main" aria-label="题目列表">
             <div className="a3-status-bar">
               <div className="a3-result-summary">
+                {showExamFiles && <span>真题资料 {materials.length} 份</span>}
                 <span>
                   {catalog.questions.length === 0 ? (
                     <>
@@ -536,14 +524,18 @@ export default function Practice(): ReactNode {
               <div className="panel a3-empty-panel">
                 <Empty
                   title={
-                    catalog.questions.length === 0
+                    showExamFiles && materials.length > 0
+                      ? '有真题资料，暂无匹配的摘题'
+                      : catalog.questions.length === 0
                       ? activeFilterCount > 0
                         ? '暂无符合当前条件的题目'
                         : '题库尚未收录题目'
                       : '没有找到符合条件的题目'
                   }
                   detail={
-                    catalog.questions.length === 0
+                    showExamFiles && materials.length > 0
+                      ? '可在资料库的真题分类中按课程查找文件'
+                      : catalog.questions.length === 0
                       ? activeFilterCount > 0
                         ? '当前题库还没有收录题目，你仍可切换筛选条件，或先前往组卷页配置试卷结构'
                         : '目前还没有可检索的题目，可以先去组卷页调整结构配置，待题目收录后再来筛选'
