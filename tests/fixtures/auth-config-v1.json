@@ -1,0 +1,29 @@
+{
+  "account": {
+    "ok": true, "version": 1, "authEnabled": true,
+    "capabilities": {
+      "login": true, "register": true, "reset": true,
+      "sendCode": true, "sync": true, "campusPdf": false
+    },
+    "turnstileSiteKey": "test-public-site", "emailReady": true
+  },
+  "noMail": {
+    "ok": true, "version": 1, "authEnabled": true,
+    "capabilities": {
+      "login": true, "register": false, "reset": false,
+      "sendCode": false, "sync": true, "campusPdf": false
+    },
+    "turnstileSiteKey": "test-public-site", "emailReady": false
+  },
+  "paused": {
+    "ok": true, "version": 1, "authEnabled": false,
+    "capabilities": {
+      "login": false, "register": false, "reset": false,
+      "sendCode": false, "sync": false, "campusPdf": false
+    },
+    "turnstileSiteKey": "test-public-site", "emailReady": true
+  },
+  "legacy": {
+    "turnstileSiteKey": "test-public-site", "emailReady": true
+  }
+}

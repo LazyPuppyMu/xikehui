@@ -4,13 +4,14 @@
 
 **接手前先同步。** 看任务板及对应的 [Issues](https://github.com/LazyPuppyMu/xikehui/issues) 和 [PR](https://github.com/LazyPuppyMu/xikehui/pulls)。当前已知的账号页面与冒烟测试冲突见 [QA-02](docs/team/QA-02.md)。未通过完整验证的版本不要直接部署。
 
-**新加入的前端同学先看 [FE-01 搜索与整卷入口](docs/team/FE-01.md)。** 第一轮交付搜索复现、方案和验收用例。保留现有界面，当前先不改业务代码。资料整理与前端可以并行。
+**正式开发已启动。** 从 [DEV-01 开工与联调](docs/team/DEV-01.md) 进入。共同基线和任务 PR 的目标分支是 `dev/phase-01`。沿用习课会界面，本期先交付账号能力与整卷检索。
 
 | 谁来做 | 从哪里开始 | 交付物 |
 | --- | --- | --- |
-| 前端同学与 Codex | [FE-01](docs/team/FE-01.md) | 搜索复现与回归矩阵 |
-| 资料负责人和 DeepSeek Harness | [DS-01](docs/team/DS-01.md) | 10 条样本判断与争议列表 |
-| 项目负责人和复核人 | [QA-01](docs/team/QA-01.md) | 独立核对、效率实测与集成决定 |
+| Codex 与负责人 | [BE-01](https://github.com/LazyPuppyMu/xikehui/issues/6) | 后端契约、合成样例和兼容性验收 |
+| 反重力 | [AG-02](https://github.com/LazyPuppyMu/xikehui/issues/7) | 账号四态、共享文案与离线回归 |
+| 前端同学与 GPT | [FE-01A](https://github.com/LazyPuppyMu/xikehui/issues/8) | 课程和卷别匹配、整卷直达 |
+| 资料组和 DeepSeek Harness | [DSH-03](https://github.com/LazyPuppyMu/xikehui/issues/9) | 资料复核、补证和盲测准备 |
 
 仓库提供可独立运行的基础版。线上资料更多，克隆后看不到校内原卷是预期行为。无需索取生产库或 API 密钥。
 
