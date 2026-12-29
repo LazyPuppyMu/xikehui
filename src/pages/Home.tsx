@@ -338,6 +338,7 @@ export default function Home() {
     if (composing.current) return
     const q = query.trim() || undefined
     if (scope === 'materials') go('/library', { q })
+    else if (import.meta.env.MODE === 'classic') go('/library', { category: '真题', q })
     else go('/practice', { source: '真题', q })
   }
 

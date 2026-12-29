@@ -124,9 +124,13 @@ export default function Library(): ReactNode {
 
   const searchFiltered = useMemo(() => {
     if (!query) return catalog.materials
+    const terms = import.meta.env.MODE === 'classic'
+        ? query.normalize('NFKC').replace(/历年|真题|试卷|原卷/g, ' ').replace(/([\u4e00-\u9fa5])\s+([ABC](?:\d+)?)(?![a-z\d]|\s*卷)/gi,'$1$2').replace(/(期末|半期|期中|[AB]卷|\d{4})/gi,' $1 ')
+        : query
     return catalog.materials.filter((material) => {
       const course = courseMap.get(material.courseId)
-      return matchesSearchTokens(query, [
+      if (import.meta.env.MODE === 'classic' && /真题|原卷|试卷/.test(query) && material.category !== '真题') return false
+      return matchesSearchTokens(terms, [
         material.title,
         material.category,
         Number.isFinite(material.year) && material.year > 0 ? String(material.year) : undefined,
@@ -575,7 +579,16 @@ export default function Library(): ReactNode {
                       <span className="res-card-host" title={hostLabel ?? undefined}>
                         {hostLabel ?? (material.hasAnswer ? '含参考答案' : categoryLabel)}
                       </span>
-                      {safeUrl ? (
+                      {safeUrl?.startsWith('./files/papers/') ? (
+                        <>
+                          <a className="res-card-link" href={safeUrl} target="_blank" rel="noopener noreferrer">
+                            <span>查看原卷</span><ArrowUpRight size={14} aria-hidden="true" />
+                          </a>
+                          <a className="res-card-link" href={safeUrl} download={material.title.replace(/[\\/:*?"<>|]/g, '-') + '.pdf'}>
+                            <Download size={14} aria-hidden="true" /><span>下载</span>
+                          </a>
+                        </>
+                      ) : safeUrl ? (
                         isOnlineHttp && !user && safeUrl.startsWith('./files/campus/') ? (
                           <a
                             className="res-card-link"

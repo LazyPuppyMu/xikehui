@@ -539,7 +539,7 @@ export function SupportMe() {
                   )}
                   <div className="sup-kv-row">
                     <span className="sup-kv-label">真题 PDF 权限</span>
-                    <span className="sup-kv-value">{user ? '已解锁全部 396 份' : '仅公开基础 24 份'}</span>
+                    <span className="sup-kv-value">{import.meta.env.MODE === 'classic' ? '免费查看与下载' : (user ? '已解锁全部 396 份' : '仅公开基础 24 份')}</span>
                   </div>
                   <div className="sup-kv-row">
                     <span className="sup-kv-label">跨设备云同步</span>
@@ -626,7 +626,7 @@ export function SupportMe() {
                     <span className="sup-tag">免费注册</span>
                   </div>
                   <p className="sup-meta" style={{ marginBottom: 16 }}>
-                    注册只需常用邮箱（QQ / 163 / Gmail / 校园邮箱均可）。登录后即可查看并下载全部 207 套历年真题 PDF，并将当前浏览器的收藏、选题与笔记自动同步到云端。
+                    注册只需常用邮箱（QQ / 163 / Gmail / 校园邮箱均可）。{import.meta.env.MODE === 'classic' ? '历年真题无需登录即可查看和下载。登录后可同步收藏、选题与笔记。' : '登录后即可查看并下载全部 207 套历年真题 PDF，并将当前浏览器的收藏、选题与笔记自动同步到云端。'}
                   </p>
                   <div className="sup-actions">
                     <a className="btn primary" href={href('/login')}>立即登录</a>

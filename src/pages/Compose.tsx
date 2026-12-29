@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { AlertCircle, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { Empty, Page, href, useSite } from '../core/Site';
 import { PaperBuilder } from './PaperBuilder';
+import QuickPaper from './QuickPaper';
 import { PaperQuestionCard } from './PaperQuestionCard';
 import { PaperSubnav, type CatalogQuestion } from './PaperSubnav';
 import './practice.css';
@@ -20,6 +21,8 @@ export default function Compose(): ReactNode {
   } = useSite();
 
   const isHistory = params.history === '1';
+  const classic = import.meta.env.MODE === 'classic';
+  const quick = classic && !isHistory && params.mode === 'quick';
   const isManual = !isHistory && params.mode === 'manual';
   const scope: 'real' | 'mixed' = params.scope === 'mixed' ? 'mixed' : 'real';
 
@@ -92,6 +95,9 @@ export default function Compose(): ReactNode {
     </div>
   ) : (
     <div className="a3-compose-header-actions">
+      {classic && <a className="btn primary" href={href('/compose', quick ? {} : {mode:'quick',course:params.course})}>
+        {quick ? '回到智能组卷' : '快速成卷'}
+      </a>}
       <a className="btn" href={href('/practice')}>
         <Pencil size={15} aria-hidden="true" />
         <span>去题库找题</span>
@@ -102,11 +108,11 @@ export default function Compose(): ReactNode {
   return (
     <Page title="找题组卷" sub={<PaperSubnav />} right={pageRight}>
       <div className="a3-root">
-        {isHistory ? (
+        {quick ? <div className="pp-page"><div className="pp-content"><QuickPaper /></div></div> : isHistory ? (
           <div className="panel a3-empty-panel">
             <Empty
               title="暂无历史试卷"
-              detail="成卷生成与历史存档功能尚未开放，在本机保存的试卷结构配置不会计入历史试卷"
+              detail="历史存档功能尚未开放，在本机保存的试卷结构配置不会计入历史试卷"
             >
               <div className="a3-empty-actions">
                 <a className="btn primary" href={href('/compose')}>
@@ -232,7 +238,7 @@ export default function Compose(): ReactNode {
                     <div className="a3-notice-bar">
                       <AlertCircle size={16} aria-hidden="true" />
                       <span>
-                        成卷导出与排版打印尚未开放，当前支持在题库中挑题、收藏与管理备选题目。
+                        {classic ? <a className="btn primary" href={href('/compose',{ mode:'quick' })}>用已选题组卷与打印</a> : '成卷导出与排版打印尚未开放，当前支持在题库中挑题、收藏与管理备选题目。'}
                       </span>
                     </div>
                   </>

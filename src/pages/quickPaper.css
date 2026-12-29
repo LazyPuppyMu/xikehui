@@ -1,0 +1,41 @@
+.pp-actions,.pp-line,.pp-row,.pp-box small,.pp-box h2,.pp-bottom {  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.pp-page p,.pp-page small {color:var(--muted);line-height:1.65;font-size:14px}
+.pp-content {padding:20px 0 48px}
+.pp-page .panel {background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 22px #193c6c08}
+.pp-page :is(select,textarea,input[type=search]) {font:inherit;color:var(--ink);background:#f6f9fd;border:1px solid #d7e4f0;
+  min-width:0;max-width:100%;padding:11px;border-radius:12px}
+.pp-page .btn {display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+  padding:10px 14px;min-height:43px;font-size:14px;cursor:pointer}
+.pp-line {margin:18px 0}
+.pp-line>:first-child {margin-right:auto}
+.pp-box {display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:22px;min-width:0;overflow-wrap:anywhere}
+.pp-box h3 {font-size:17px;font-weight:600;line-height:1.6;white-space:pre-wrap}
+.pp-box h2,.pp-sheet h2 {font-size:20px;line-height:1.5}
+.pp-link {color:#205b95;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+.pp-box+.pp-box,.pp-sheet .pp-box {margin-top:16px}
+.pp-row {padding-top:14px;border-top:1px solid var(--line)}
+.pp-row span {flex:1;min-width:140px}
+.pp-choice {display:flex;gap:9px;align-items:center;line-height:1.6;padding:10px 12px;border-radius:10px;background:var(--soft);cursor:pointer}
+.pp-choice:has(input:checked) {background:#dfedfe;color:#153f6b}
+.pp-choice input {height:17px;width:17px;accent-color:#316497;flex-shrink:0}
+.pp-box textarea {width:100%;min-height:115px;resize:vertical}
+.pp-result {background:#eef7f3;color:#225b48;border-radius:12px;padding:15px;white-space:pre-wrap;line-height:1.7}
+.pp-result p {margin:8px 0}
+.pp-bottom {position:sticky;bottom:0;justify-content:center;background:#fffffff2;padding:14px;margin-top:12px}
+.pp-bottom .btn {min-width:200px}
+@media(max-width:760px){
+  .pp-page .btn {padding:9px 11px}
+  .pp-box {padding:16px;gap:11px}
+  .pp-page p,.pp-page small {font-size:13px}
+  .pp-page select {font-size:14px}
+}
+@media print {
+  @page {margin:15mm}
+  body:has(.pp-sheet) :is(.xkh-mast,footer,.pp-controls,.pp-result,.pp-sheet textarea,.pp-sheet input) {display:none!important}
+  .pp-sheet .pp-box {display:block;break-inside:avoid;border:none;padding:6px 0;box-shadow:none}
+  .pp-sheet .pp-choice {padding:4px;background:none!important;color:black!important}
+  .pp-sheet .pp-space {height:32mm}
+  .pp-content,.pp-sheet {width:100%;max-width:none;padding:0}
+  .pp-page,.pp-sheet {color:black;background:white}
+}
