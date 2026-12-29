@@ -1,5 +1,11 @@
 # 近期交接
 
+## 2026-12-29 · DEV-01 开工
+
+主线基线 6aaaf81，开发分支 dev/phase-01 汇入文档 #2、#4（已含 #3）、#5 的提交，未修改远端 main。按[当期分工](DEV-01.md)各自建分支，不重复应用旧文档补丁。
+
+BE-01 引入共享读取器与合成样例。本地 Worker 已同既有基础版做隔离联调，详见 [BE-01](BE-01.md)。前端尚未接入读取器，原有三个账号路由仍触发 smoke，所以不能发布。反重力接能力状态和共享入口，队友并行接搜索核心。下一位合并前复验任务用例及依赖方变更。
+
 ## 2026-12-28 · 第三轮复核
 
 基线 6aaaf81。已对照 [PR #2](https://github.com/LazyPuppyMu/xikehui/pull/2)、[PR #3](https://github.com/LazyPuppyMu/xikehui/pull/3)、[PR #4](https://github.com/LazyPuppyMu/xikehui/pull/4)。[最新决策](ROUND-03.md)与[资料复核](results/DS-02.md)只涉及文档。后端先核能力接口，反重力优先处理共享访问入口，前端队友再整合搜索，资料组继续补证。测试文件仍是计划，未部署或开始 HSTS 观察。

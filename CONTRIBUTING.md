@@ -2,6 +2,8 @@
 
 适用两位开发者和各自使用的 Antigravity、DeepSeek Harness、GPT / Codex。GitHub 保存共同进度，聊天记录只作个人辅助。AI 由对应开发者负责，不能单独代表另一位开发者审核自己的变更。
 
+**本期分支约定**　[DEV-01](docs/team/DEV-01.md) 启动后，以下开工、更新和 PR 基线中的 main 均以 dev/phase-01 为准。main 是受审查的最终目标，保留查看其差异。不要把任务 PR 直接合入 main。外部 fork 请使用指向项目仓库的 upstream 替代 origin 拉取基线，推送仍用个人 fork。
+
 ## 每次重新开始
 
 1. 在项目根目录执行以下只读检查。先看未提交修改，再看远端更新。
@@ -43,4 +45,4 @@
 
 > 请读取根目录 AGENTS.md、CONTRIBUTING.md、docs/team/README.md 和 docs/team/CHANGES.md。核对最新 origin/main 与本地分支，查当前任务对应的 Issue 和 PR。先报告版本差异、任务范围、冲突和交付物，再按任务书执行。没有网络或权限就明确未核项。不要处理其他人的改动。
 
-队友 GPT / Codex 追加「先做 FE-01 复现与方案」。反重力追加「先看 QA-02，独立核对失败与运行环境，先不改实现」。DSH 作为仓库协调助手时追加「负责 DS-01 的清单与匿名汇总」。真正的独立分类另起只含 DS-01 输入段的会话，避免把其他评审意见带入样本。
+本期请追加「从 origin/dev/phase-01 读取 docs/team/DEV-01.md，按对应 Issue 实施并提交面向 dev/phase-01 的任务 PR」。个人 fork 的上游为 upstream。前端队友接 #8，反重力接 #7，DSH 接 #9。资料盲测使用隔离输入，不提前提供答案。
