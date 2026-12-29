@@ -1,5 +1,11 @@
 # 近期交接
 
+## 2026-12-29 · AG-03 补测账号竞态、双视口与共享入口交接（Issue #13）
+
+- **分支与 PR**　沿用 `fix/ag-02-auth` 追加至 [PR #11](https://github.com/LazyPuppyMu/xikehui/pull/11)（基线 `dev/phase-01` @ `1a86720`），详见 [AG-03 补测与交接记录](results/AG-03.md)。
+- **补测内容**　在 `tests/auth-flow.mjs` 补齐 `T-16`（慢请求切换用户甲→乙防串号/防混写笔记/防误写云端）与 `T-17`（390px 与 1366px 视口下 `/login`、`/me`、`/library`、`/practice` 账号降级与受限资料页无横向溢出）；未改动搜索与分页，未放宽 `smoke.mjs` 原断言。
+- **验证与交接**　实测 `npm run test:auth`（T-01~T-17）与 `npm run verify` 全链通过（EXIT 0）。已向 FE-01A（Issue #8）提供 `resolveCampusAccess` 签名、返回值、调用点与禁止重复实现清单。未测真实生产账号、发码与真机。
+
 ## 2026-12-29 · AG-02 账号四态、共享文案与统一权限入口（Issue #7）
 
 - **基线与分支**　起点 `dev/phase-01` @ `1a86720`，任务分支 `fix/ag-02-auth`（独立工作树开发，未修改 `main`）。详见 [AG-02 开发交付记录](results/AG-02-dev.md)。

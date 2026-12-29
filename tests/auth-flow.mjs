@@ -550,7 +550,169 @@ try {
     console.log('✓ T-15：邮件不可用登录独立工作、无校内权限与本机存储受限均无错误承诺')
   }
 
-  console.log('全部账号四态与权限回归用例（T-01 至 T-15）通过。')
+  // === T-16：慢请求切换用户（User A -> User B），确认不串号、不混写笔记、不误写云端 ===
+  {
+    const { ctx, page, errors } = await newIsolatedPage(browser)
+    let releaseUserASync
+    const userASyncGate = new Promise((r) => { releaseUserASync = r })
+    let putPayloads = []
+    await page.route('**/*', async (route) => {
+      const u = route.request().url()
+      const method = route.request().method()
+      const auth = route.request().headers()['authorization'] || ''
+      if (u === LOOPBACK) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: builtHtml })
+      if (u.endsWith('/api/auth/config')) return route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify(fixtures.account) })
+      if (u.endsWith('/api/auth/me')) {
+        return route.fulfill({
+          status: 200,
+          headers: jsonHeaders,
+          body: JSON.stringify({
+            user: { id: 'u-a', email: 'user-a@example.invalid', nickname: '用户甲', createdAt: 1 },
+            sessionToken: 'tok-a',
+          }),
+        })
+      }
+      if (u.endsWith('/api/auth/logout')) {
+        return route.fulfill({ status: 200, headers: jsonHeaders, body: '{"ok":true}' })
+      }
+      if (u.endsWith('/api/auth/login') && method === 'POST') {
+        return route.fulfill({
+          status: 200,
+          headers: jsonHeaders,
+          body: JSON.stringify({
+            user: { id: 'u-b', email: 'user-b@example.invalid', nickname: '用户乙', createdAt: 2 },
+            sessionToken: 'tok-b',
+          }),
+        })
+      }
+      if (u.endsWith('/api/sync') && method === 'GET') {
+        if (auth.includes('tok-a')) {
+          await userASyncGate
+          return route.fulfill({
+            status: 200,
+            headers: jsonHeaders,
+            body: JSON.stringify({
+              state: {
+                favorites: [],
+                basket: [],
+                preferences: {
+                  'vault.notes': JSON.stringify([
+                    { id: 'note-a', title: '用户甲专属笔记', content: '不应串号到用户乙', courseId: '', updatedAt: '2026-12-29' },
+                  ]),
+                },
+              },
+            }),
+          })
+        }
+        return route.fulfill({
+          status: 200,
+          headers: jsonHeaders,
+          body: JSON.stringify({
+            state: {
+              favorites: [],
+              basket: [],
+              preferences: {
+                'vault.notes': JSON.stringify([
+                  { id: 'note-b', title: '用户乙专属笔记', content: '正常属于用户乙', courseId: '', updatedAt: '2026-12-29' },
+                ]),
+              },
+            },
+          }),
+        })
+      }
+      if (u.endsWith('/api/sync') && method === 'PUT') {
+        putPayloads.push({ auth, body: route.request().postData() || '' })
+        return route.fulfill({ status: 200, headers: jsonHeaders, body: '{"ok":true}' })
+      }
+      return route.abort()
+    })
+
+    // 1. 用户甲初始会话恢复中（其 GET /api/sync 被慢门挂起）
+    await load(page, '/me', LOOPBACK)
+    await page.getByText('user-a@example.invalid').waitFor()
+    // 2. 迅速退出并切换登录用户乙
+    await page.getByRole('button', { name: '退出登录' }).click()
+    await load(page, '/login', LOOPBACK)
+    await page.locator('#sup-email').fill('user-b@example.invalid')
+    await page.locator('#sup-pass').fill('synthetic-pass-b')
+    await page.getByRole('button', { name: '登录', exact: true }).click()
+    await page.waitForURL(/#\/me$/)
+    await page.getByText('user-b@example.invalid').waitFor()
+    await page.getByText('已云端同步').first().waitFor()
+    // 3. 此时释放用户甲的迟到慢请求
+    releaseUserASync()
+    await page.waitForTimeout(250)
+    // 4. 校验仍为用户乙、无用户甲笔记混写、无 tok-a 写回
+    await page.getByText('user-b@example.invalid').waitFor()
+    assert.equal(await page.getByText('user-a@example.invalid').count(), 0, '迟到响应不得串回用户甲身份')
+    assert.equal(putPayloads.filter((p) => p.auth.includes('tok-a')).length, 0, '用户甲迟到响应不得触发 PUT')
+    assert.equal(putPayloads.filter((p) => p.body.includes('用户甲专属笔记')).length, 0, '用户乙云端不得混入用户甲笔记')
+    await load(page, '/vault?tab=knowledge', LOOPBACK)
+    await page.getByText('用户乙专属笔记').waitFor()
+    assert.equal(await page.getByText('用户甲专属笔记').count(), 0, '本机学习库不得混入用户甲笔记')
+    assert.deepEqual(errors, [])
+    await ctx.close()
+    console.log('✓ T-16：慢请求切换用户（甲→乙）不串号、不混写笔记、不误写云端')
+  }
+
+  // === T-17：390px 与 1366px 视口下的账号四态与受限资料布局无溢出校验 ===
+  {
+    const campusCfg = { ...fixtures.account, capabilities: { ...fixtures.account.capabilities, campusPdf: true } }
+    for (const [width, height] of [[390, 844], [1366, 900]]) {
+      // 17a: unavailable 态（/login、/me、/library、/practice）
+      {
+        const { ctx, page, errors } = await newIsolatedPage(browser)
+        await page.setViewportSize({ width, height })
+        await page.route('**/*', (route) => {
+          const u = route.request().url()
+          if (u === LOOPBACK) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: campusHtml })
+          if (u.endsWith('/api/auth/config')) return route.fulfill({ status: 503, headers: jsonHeaders, body: '{"error":"down"}' })
+          return route.abort()
+        })
+        for (const p of ['/login', '/me', '/library', '/practice']) {
+          await load(page, p, LOOPBACK)
+          const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+          assert.ok(over <= 1, `unavailable ${p} @${width}px 横向溢出 ${over}px`)
+        }
+        assert.deepEqual(errors, [])
+        await ctx.close()
+      }
+      // 17b: available 态已获准（仅甲，/login、/me、/library、/practice）
+      {
+        const { ctx, page, errors } = await newIsolatedPage(browser)
+        await page.setViewportSize({ width, height })
+        await page.route('**/*', (route) => {
+          const u = route.request().url()
+          if (u === LOOPBACK) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: campusHtml })
+          if (u.endsWith('/api/auth/config')) return route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify(campusCfg) })
+          if (u.endsWith('/api/auth/me')) {
+            return route.fulfill({
+              status: 200,
+              headers: jsonHeaders,
+              body: JSON.stringify({
+                user: { id: 'u-vp', email: 'vp@example.invalid', nickname: '视口检查', createdAt: 1 },
+                campusAccess: 'granted',
+                allowedMaterials: ['campus-a'],
+                pdfPass: 'vp-pass',
+              }),
+            })
+          }
+          if (u.endsWith('/api/sync')) return route.fulfill({ status: 200, headers: jsonHeaders, body: '{"state":null}' })
+          return route.abort()
+        })
+        for (const p of ['/login', '/me', '/library', '/practice']) {
+          await load(page, p, LOOPBACK)
+          const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+          assert.ok(over <= 1, `available ${p} @${width}px 横向溢出 ${over}px`)
+        }
+        assert.deepEqual(errors, [])
+        await ctx.close()
+      }
+    }
+    console.log('✓ T-17：390px 与 1366px 视口下账号降级态与受限资料页均无横向溢出')
+  }
+
+  console.log('全部账号四态与权限回归用例（T-01 至 T-17）通过。')
 } finally {
   await browser.close()
 }
