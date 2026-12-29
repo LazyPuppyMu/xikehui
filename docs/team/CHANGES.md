@@ -1,5 +1,22 @@
 # 近期交接
 
+## 2026-12-29 · MVP-01 免费真题首发
+
+负责人确认本批范围并授权上线。原卷查看、下载和基础组卷已发布，首发分支 feat/mvp-01-paper，源自 5044a20。其他功能暂缓。验证与后续分工见 [MVP-01](MVP-01.md)。原线上首页已备份，独立首发模式不能用旧版构建替代。
+
+## 2026-12-29 · AG-03 补测账号竞态、双视口与共享入口交接（Issue #13）
+
+- **分支与 PR**　沿用 `fix/ag-02-auth` 追加至 [PR #11](https://github.com/LazyPuppyMu/xikehui/pull/11)（基线 `dev/phase-01` @ `1a86720`），详见 [AG-03 补测与交接记录](results/AG-03.md)。
+- **补测内容**　在 `tests/auth-flow.mjs` 补齐 `T-16`（慢请求切换用户甲→乙防串号/防混写笔记/防误写云端）与 `T-17`（390px 与 1366px 视口下 `/login`、`/me`、`/library`、`/practice` 账号降级与受限资料页无横向溢出）；未改动搜索与分页，未放宽 `smoke.mjs` 原断言。
+- **验证与交接**　实测 `npm run test:auth`（T-01~T-17）与 `npm run verify` 全链通过（EXIT 0）。已向 FE-01A（Issue #8）提供 `resolveCampusAccess` 签名、返回值、调用点与禁止重复实现清单。未测真实生产账号、发码与真机。
+
+## 2026-12-29 · AG-02 账号四态、共享文案与统一权限入口（Issue #7）
+
+- **基线与分支**　起点 `dev/phase-01` @ `1a86720`，任务分支 `fix/ag-02-auth`（独立工作树开发，未修改 `main`）。详见 [AG-02 开发交付记录](results/AG-02-dev.md)。
+- **核心改动**　在 `src/core/context.tsx` 接入 `readAuthConfig` 实现 `offline` / `checking` / `available` / `unavailable` 四态集中探测、4 秒超时与 `probeSeq`/`sessionSeq` 防竞态、会话恢复与 `login` 开关解耦、同步读取失败防覆盖保护；新增 `src/core/authCopy.ts` 统一 `SupportAccount.tsx`、`SupportDocs.tsx`、`Chrome.tsx`、`Vault.tsx` 动态文案与动态目录计数，移除硬编码线上数量；新增统一访问判断 `useSite().resolveCampusAccess(rawUrl, materialId?)` 并最小接入 `Library.tsx` 与 `PaperQuestionCard.tsx`（未改动搜索、排序或分页）。
+- **测试与验证**　保留 `tests/smoke.mjs` 原断言未放宽，新增 `tests/auth-flow.mjs`（覆盖 T-01 至 T-15）并接入 `npm run test:auth` 与 `npm run verify`。实测 `npm run check`、`npm test`（20/20）、`npm run build:base`、`npm run verify`（含 `smoke`、`test:auth`、`flows`、`edges`、`test:catalog`、`test:motion`）全链通过。
+- **未测项与下一步**　未连接真实生产认证、未发真实验证码、未做手机真机实测。合并进 `dev/phase-01` 后，FE-01A 可同步该分支并直接在 `Library.tsx` / `PaperQuestionCard.tsx` 复用 `resolveCampusAccess(rawUrl, materialId)`。
+
 ## 2026-12-29 · DEV-01 开工
 
 主线基线 6aaaf81，开发分支 dev/phase-01 汇入文档 #2、#4（已含 #3）、#5 的提交，未修改远端 main。按[当期分工](DEV-01.md)各自建分支，不重复应用旧文档补丁。

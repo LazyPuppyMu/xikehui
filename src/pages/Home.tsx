@@ -321,7 +321,7 @@ function Hint({ scope, active }: { scope: SearchScope; active: boolean }) {
   return text === null ? null : <span className="home-hint" aria-hidden="true">{text}</span>
 }
 
-export default function Home() {
+export default function Home({paperNav}: {paperNav?: React.ReactNode} = {}) {
   const { go } = useSite()
   const opening = useOpening()
   const tour = useRef<HTMLElement>(null)
@@ -366,19 +366,22 @@ export default function Home() {
             {opening.phase === 'intro' && <canvas className="home-ink-canvas" ref={opening.canvas} />}
           </div>
 
-          <div className="home-nav-wrap"><Nav /></div>
+          <div className="home-nav-wrap">{paperNav || <Nav />}</div>
 
           <div className="home-hero-core">
             <h1 className="home-brand-heading">
               <Brand className="home-brand-mark" />
               <span className="sr-only">习课会，高校课程资料与真题自习站</span>
             </h1>
-            <form className="home-search" role="search" aria-label="检索学习资料与真题" onSubmit={submit}>
+            <form className="home-search" role="search" aria-label="检索学习资料与真题" onSubmit={paperNav ? event => {
+              event.preventDefault()
+              if (!composing.current) go(scope === 'materials' ? '/library' : '/practice', {q:query.trim()})
+            } : submit}>
               <div className="home-scope-group" data-scope={scope} role="group" aria-label="检索范围">
                 {(['materials', 'exams'] as const).map(key =>
                   <button key={key} type="button" className={'home-scope-btn' + (scope === key ? ' is-active' : '')}
                     aria-pressed={scope === key} onClick={() => choose(key)}>
-                    {key === 'materials' ? '资料' : '真题'}
+                    {paperNav ? (key === 'materials' ? '原卷' : '挑题') : (key === 'materials' ? '资料' : '真题')}
                   </button>
                 )}
               </div>
@@ -399,11 +402,11 @@ export default function Home() {
                       event.preventDefault()
                     }
                   }}
-                  placeholder={scope === 'materials' ? '搜课程、原卷、讲义' : '搜课程、真题、考点'}
+                  placeholder={paperNav ? (scope === 'materials' ? '搜索课程、年份、卷别' : '搜索课程、题目、考点') : (scope === 'materials' ? '搜课程、原卷、讲义' : '搜课程、真题、考点')}
                   aria-label={scope === 'materials' ? '搜索学习资料' : '搜索真题'}
                   autoComplete="off"
                 />
-                <Hint key={scope} scope={scope} active={ambient && !query} />
+                {!paperNav && <Hint key={scope} scope={scope} active={ambient && !query} />}
               </div>
               <button type="submit" className="home-search-submit" aria-label="搜索">
                 <ArrowRight size={19} strokeWidth={2.2} aria-hidden="true" />
@@ -414,8 +417,8 @@ export default function Home() {
           <button
             type="button"
             className="home-scroll-btn"
-            onClick={handleScrollToTour}
-            aria-label="向下查看学习路径导览"
+            onClick={paperNav ? () => go('/library') : handleScrollToTour}
+            aria-label={paperNav ? '查看全部原卷' : '向下查看学习路径导览'}
           >
             <svg
               viewBox="0 0 48 48"
@@ -462,7 +465,7 @@ export default function Home() {
           )}
         </div>
       </section>
-      <Tour sectionRef={tour} reducedMotion={opening.reduced} onReplay={opening.replay} />
+      {!paperNav && <Tour sectionRef={tour} reducedMotion={opening.reduced} onReplay={opening.replay} />}
     </>
   )
 }

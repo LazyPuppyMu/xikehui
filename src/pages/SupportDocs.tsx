@@ -131,9 +131,15 @@ const FAQ_ITEMS: FaqItem[] = [
 ]
 
 export function SupportHelp() {
-  const { params, update } = useSite()
+  const { params, update, authCopy } = useSite()
   const [topic, setTopic] = useState<FaqTopic>('all')
   const [openIds, setOpenIds] = useState<string[]>(['faq-search', 'faq-campus'])
+
+  const faqItems = FAQ_ITEMS.map((item) => {
+    if (item.id === 'faq-vault') return { ...item, answer: authCopy.helpVaultAnswer }
+    if (item.id === 'faq-unopened') return { ...item, answer: authCopy.helpUnopenedAnswer }
+    return item
+  })
 
   const keyword = (params.q ?? '').trim().toLowerCase()
 
@@ -141,13 +147,13 @@ export function SupportHelp() {
     if (!keyword) {
       return
     }
-    const matched = FAQ_ITEMS.filter((item) =>
+    const matched = faqItems.filter((item) =>
       `${item.question} ${item.answer} ${item.keywords}`.toLowerCase().includes(keyword),
     ).map((item) => item.id)
     setOpenIds(matched)
   }, [keyword])
 
-  const filtered = FAQ_ITEMS.filter((item) => {
+  const filtered = faqItems.filter((item) => {
     if (topic !== 'all' && item.topic !== topic) {
       return false
     }
@@ -253,7 +259,7 @@ export function SupportHelp() {
             <div className="sup-side-group">
               <span className="sup-side-title">功能范围</span>
               <p className="sup-meta">
-                在线出卷、答题、登录、投稿、积分、AI 与在线收件暂未开放。
+                {authCopy.helpSideScope}
               </p>
               <a className="sup-inline-link" href={href('/contact')}>
                 <span>准备反馈内容</span>
@@ -708,9 +714,23 @@ function LegalSubnav({ current }: { current: '/privacy' | '/terms' }) {
 }
 
 export function SupportPolicy({ path }: { path: '/privacy' | '/terms' }) {
-  const { preferences } = useSite()
+  const { preferences, authCopy } = useSite()
   const isPrivacy = path === '/privacy'
-  const sections = isPrivacy ? PRIVACY_SECTIONS : TERMS_SECTIONS
+  const sections = isPrivacy
+    ? PRIVACY_SECTIONS.map((s) =>
+        s.id === 'sup-priv-account'
+          ? { ...s, title: authCopy.privacyAccountTitle, paragraphs: [authCopy.privacyAccountParagraph] }
+          : s,
+      )
+    : TERMS_SECTIONS.map((s) => {
+        if (s.id === 'sup-terms-scope') {
+          return { ...s, paragraphs: [s.paragraphs[0], authCopy.termsScopeLocalNote] }
+        }
+        if (s.id === 'sup-terms-unopened') {
+          return { ...s, paragraphs: [authCopy.termsUnopenedParagraph, s.paragraphs[1]] }
+        }
+        return s
+      })
 
   function scrollToSection(id: string) {
     const target = document.getElementById(id)
@@ -745,7 +765,7 @@ export function SupportPolicy({ path }: { path: '/privacy' | '/terms' }) {
               </div>
               <div className="sup-kv-row">
                 <span className="sup-kv-label">在线账户</span>
-                <span className="sup-kv-value">未启用</span>
+                <span className="sup-kv-value">{authCopy.meAccessLabel}</span>
               </div>
               <div className="sup-kv-row">
                 <span className="sup-kv-label">文档性质</span>

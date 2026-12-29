@@ -9,7 +9,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import { href } from '../core/Site';
+import { href, useSite } from '../core/Site';
 import { originalLink } from '../core/model';
 import type { CatalogMaterial, CatalogQuestion } from './PaperSubnav';
 
@@ -45,10 +45,12 @@ export function PaperQuestionCard({
   onSelectTopic,
 }: PaperQuestionCardProps): ReactNode {
   const [expanded, setExpanded] = useState(false);
+  const { resolveCampusAccess } = useSite();
   const answerPanelId = `a3-answer-${question.id}-${index}`;
   const orderLabel = String(index + 1).padStart(2, '0');
 
   const sourceUrl = material && originalLink(material.url, question.page)
+  const sourceAccess = sourceUrl ? resolveCampusAccess(sourceUrl, material?.id) : null
   const sourceLabel = material
     ? question.page > 0
       ? `${material.title} 第 ${question.page} 页`
@@ -186,9 +188,21 @@ export function PaperQuestionCard({
 
           <span className="a3-q-source">
             <BookOpen size={14} aria-hidden="true" />
-            {sourceUrl
-              ? <a className="text-link" href={sourceUrl} target="_blank" rel="noopener noreferrer">{sourceLabel}</a>
-              : <span>{sourceLabel}</span>}
+            {sourceAccess?.action === 'open' ? (
+              <a className="text-link" href={sourceAccess.href} target="_blank" rel="noopener noreferrer">
+                {sourceLabel}
+              </a>
+            ) : sourceAccess?.action === 'login' ? (
+              <a className="text-link" href={sourceAccess.href} title={sourceAccess.reason}>
+                {sourceLabel}（{sourceAccess.label}）
+              </a>
+            ) : sourceAccess?.action === 'blocked' ? (
+              <span title={sourceAccess.reason}>
+                {sourceLabel}（{sourceAccess.label}）
+              </span>
+            ) : (
+              <span>{sourceLabel}</span>
+            )}
           </span>
         </div>
 

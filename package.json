@@ -8,6 +8,8 @@
     "node": ">=22.18.0"
   },
   "scripts": {
+    "build:papers": "npm run check && node tools/build-papers.mjs",
+    "test:papers": "node tests/papers.mjs",
     "dev": "vite --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "check": "tsc --noEmit",
@@ -15,7 +17,8 @@
     "build:base": "npm run check && node tools/build-base.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "smoke": "node tests/smoke.mjs",
-    "verify": "npm test && npm run build && npm run smoke && npm run flows && npm run edges && npm run test:catalog && npm run test:motion",
+    "test:auth": "node tests/auth-flow.mjs",
+    "verify": "npm test && npm run build && npm run smoke && npm run test:auth && npm run flows && npm run edges && npm run test:catalog && npm run test:motion",
     "test:motion": "node tests/motion-flow.mjs",
     "prebuild": "node tools/check-catalog.mjs",
     "catalog": "node tools/check-catalog.mjs",

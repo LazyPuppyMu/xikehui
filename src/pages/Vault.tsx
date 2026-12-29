@@ -240,6 +240,7 @@ export default function Vault() {
     toggleBasket,
     preferences,
     setPreference,
+    authCopy,
   } = useSite()
 
   const activeTab = normalizeTab(params.tab)
@@ -1138,7 +1139,7 @@ export default function Vault() {
                     <User size={18} aria-hidden="true" />
                     <span>学习档案</span>
                   </h2>
-                  <p className="study-panel-desc">仅统计当前浏览器里已保存的内容</p>
+                  <p className="study-panel-desc">{authCopy.vaultProfileDesc}</p>
                 </div>
                 <span className="study-badge">暂无档案记录</span>
               </div>
@@ -1146,7 +1147,7 @@ export default function Vault() {
               <div className="study-empty-wrap">
                 <Empty
                   title="当前没有学习档案记录"
-                  detail="在线账号与作答统计暂未开放，不会生成刷题数、正确率或学习曲线。"
+                  detail={authCopy.vaultProfileEmptyDetail}
                 >
                   <div className="study-actions-row">
                     <a className="btn primary" href={href('/review')}>
