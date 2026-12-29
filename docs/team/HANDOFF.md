@@ -46,7 +46,7 @@ git fetch origin refs/pull/11/head:refs/handoff/pr/11
 node tools/handoff.mjs range "$(git rev-parse origin/dev/phase-01)" "$(git rev-parse refs/handoff/pr/11)"
 ```
 
-[GitHub Actions 模板](handoff.yml.example) 当前未启用。仓库维护者可以在具备权限时另行审核，放入 `.github/workflows/handoff.yml`，验证 PR 触发与检查结果后再决定是否设为必需检查。
+[GitHub Actions 工作流](../../.github/workflows/handoff.yml) 用于检查目标为 dev/phase-01 或 main 的 PR。启用情况以 PR 检查结果为准。仓库维护者在检查成功且目标分支具备此工作流后，将 handoff 设为必需检查。
 
 - 本机 pre-commit 校验暂存区新增文件的路径、类型和字段。没有带进暂存区的草稿无法通过。旧记录只能用来查证。禁用检查、只改旧交接或只写聊天都不满足交付条件。
 - `node tools/handoff.mjs range 基线完整SHA 分支完整SHA` 逐个检查普通提交。DOC-01 前已存在的 DEV-01、AG-03、DSH-03/04 历史按固定提交范围保留，无需重写。新改动即使基于旧分支也要补记录。机械合并、无文件变化的提交不重复记账。手工解冲突和集成结果记录在配套变更中。
