@@ -337,8 +337,7 @@ export default function Home() {
     event.preventDefault()
     if (composing.current) return
     const q = query.trim() || undefined
-    if (scope === 'materials') go('/library', { q })
-    else go('/practice', { source: '真题', q })
+    go('/library', { q, category: scope === 'materials' ? undefined : '真题' })
   }
 
   function handleScrollToTour(event: MouseEvent<HTMLButtonElement>) {

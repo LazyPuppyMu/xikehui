@@ -115,12 +115,12 @@ try {
     assert.equal(new URL(page.url()).hash,'#/')
     await input.dispatchEvent('compositionend',{data:'折射'})
     await input.press('Enter')
-    await page.waitForURL(/#\/practice\?/)
+    await page.waitForURL(/#\/library\?/)
     const params = new URLSearchParams(page.url().split('?')[1])
-    assert.deepEqual(Object.fromEntries(params),{source:'真题',q:'折射'})
+    assert.deepEqual(Object.fromEntries(params),{category:'真题',q:'折射'})
     await page.close()
   }
-  console.log('✓ 开场时切换真题，模拟输入法选字不误提交，检索词与来源完整')
+  console.log('✓ 开场时切换真题，模拟输入法选字不误提交，检索词与资料分类完整')
 
   {
     const page = await open()
