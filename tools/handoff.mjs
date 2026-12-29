@@ -83,6 +83,7 @@ function range(base,head) {
     'b1ac15652ab989a87b2e758ae1cab3b023150260', // DSH-03
     '36801b5b5882f7f4a8267005c58fecc4dc37e74e', // DSH-04
     '77cba62ad28a0202e56de8e8cae4c34aa9e9a4d4', // DSH-04 local snapshot
+    'b951dc98b47eeb431a8ce5798669b0efb737e0d7', // PR 15: same tree and parent as 77cba62
   ].filter(sha=>maybe('cat-file','-t',sha)==='commit')
   const commits=git('rev-list','--no-merges',base+'..'+head,...before.map(sha=>'^'+sha)).split('\n').filter(Boolean)
   let checked=0
