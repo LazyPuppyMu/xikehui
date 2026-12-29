@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { build } from 'vite'
 import { fixture } from './fixture.mjs'
 import { validateCatalog } from '../src/core/model.ts'
+import { href, parseRoute } from '../src/core/routes.ts'
 import { launch, load } from './browser.mjs'
 
 const readCatalog = () => readFile(new URL('../src/data/catalog.json',import.meta.url),'utf8')
@@ -14,6 +15,8 @@ const data = fixture()
 data.courses.push({id:'b',name:'校验课程乙',group:'测试'})
 data.materials.push({...data.materials[0], id:'n', courseId:'b', title:'校验资料乙', category:'练习题', year:2025})
 data.questions.push({...data.questions[0],id:'r',courseId:'b',stem:'校验条目乙',source:'练习题',materialId:'n',topics:['标签乙']})
+data.courses.push({id:'linear-b',name:'线性代数B',group:'测试'})
+data.materials.push({...data.materials[0],id:'no-drills',courseId:'linear-b',title:'期末 A卷',year:2025})
 validateCatalog(data)
 const result = await build({logLevel:'error',build:{write:false},plugins:[{
   name:'test-in-memory-student-catalog', enforce:'pre',
@@ -78,6 +81,41 @@ try {
   assert.equal(await main.getByText('校验条目乙',{exact:true}).count(),0)
   await goto('/courses')
   await main.getByText('校验视频甲',{exact:true}).waitFor()
+  for (const width of [390,1366]) {
+    await page.setViewportSize({width,height:width===390 ? 844 : 768})
+    await goto('/')
+    await action('真题').click()
+    const input=main.getByRole('searchbox')
+    await input.fill('线代Ｂ')
+    await input.press('Enter')
+    await main.getByText('期末 A卷',{exact:true}).waitFor()
+    const route=()=>parseRoute(new URL(page.url()).hash)
+    assert.deepEqual(route(),{path:'/library',params:{q:'线代Ｂ',category:'真题'}})
+    assert.equal(await main.locator('.res-card').count(),1)
+    assert.equal(await main.locator('.res-paper-drill').count(),0)
+    const checkWidth=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+    await checkWidth()
+    const q='线代 Ｂ A卷 2025'
+    await goto('/practice?source=真题&q='+encodeURIComponent(q))
+    await main.getByText('真题资料 1 份',{exact:true}).waitFor()
+    await main.getByText('有真题资料，暂无匹配的摘题',{exact:true}).waitFor()
+    assert.equal(await main.locator('.a3-result-count').innerText(),'0')
+    assert.equal(await main.getByRole('searchbox').inputValue(),q)
+    await checkWidth()
+    const params={source:'真题',course:'a',material:'m',kind:'填空题',topic:'标签甲',q:'校验课程甲'}
+    await goto(href('/practice',params).slice(1))
+    await page.reload()
+    await main.getByText('校验条目甲',{exact:true}).waitFor()
+    assert.deepEqual(route().params,params)
+    assert.equal(await main.locator('.a3-q-card').count(),1)
+    await checkWidth()
+    await action('取消仅看本卷').click()
+    await page.waitForURL(url=>!url.hash.includes('material='))
+    await page.goBack()
+    await action('取消仅看本卷').waitFor()
+    assert.deepEqual(route().params,params)
+  }
+  console.log('✓ 390 / 1366 首页真题文件、零摘题、旧六参数题库链接、刷新和返回')
   assert.deepEqual(errors,[])
   assert.equal(original,await readCatalog())
   assert.equal(delivery,await readSite())
