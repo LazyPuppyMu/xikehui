@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, CheckCircle2, Cloud, Info, Lock, LogOut, Mail, RefreshCw, ShieldCheck, SlidersHorizontal, User } from 'lucide-react'
 import { Brand, Page, href, useSite } from '../core/Site'
-import type { AuthUser } from '../core/context'
+import type { AuthUser, SessionGrantsPayload } from '../core/context'
+import { getCatalogCounts } from '../core/authCopy'
 
 type AuthPath = '/login' | '/register' | '/reset'
 
@@ -113,27 +114,39 @@ const AUTH_TITLES: Record<AuthPath, { title: string; heading: string; submit: st
     title: '登录',
     heading: '登录习课会账号',
     submit: '登录',
-    captionTitle: '登录后立即解锁',
-    captionText: '查看并下载全部校内历年真题 PDF，同时在多设备间云端同步你的收藏、选题与个人笔记。',
+    captionTitle: '按已开放能力使用在线功能',
+    captionText: '未登录时记录保存在本机浏览器；登录后可按当前服务已开放能力同步学习记录或访问已获准资料。',
   },
   '/register': {
     title: '注册',
     heading: '注册习课会账号',
     submit: '完成注册并登录',
-    captionTitle: '支持所有常用邮箱',
-    captionText: 'QQ 邮箱、163 邮箱、Gmail 及校园邮箱均可直接接收 6 位验证码完成注册。',
+    captionTitle: '邮箱验证码注册',
+    captionText: '服务开放注册与发码能力后，可通过常用邮箱接收 6 位验证码完成注册。',
   },
   '/reset': {
     title: '重置密码',
     heading: '通过邮箱重置密码',
     submit: '重置密码并登录',
-    captionTitle: '安全找回密码',
-    captionText: '验证注册邮箱收到的 6 位验证码即可设置新密码，旧设备的登录态会自动失效。',
+    captionTitle: '通过邮箱找回密码',
+    captionText: '服务开放找回密码与发码能力后，验证注册邮箱收到的 6 位验证码即可设置新密码。',
   },
 }
 
 export function SupportAuth({ path }: { path: AuthPath }) {
-  const { params, user, setUser, notify, go } = useSite()
+  const {
+    params,
+    user,
+    setUser,
+    notify,
+    go,
+    authServiceStatus,
+    authCapabilities,
+    turnstileSiteKey,
+    emailReady,
+    authCopy,
+    retryAuthProbe,
+  } = useSite()
   const meta = AUTH_TITLES[path]
   const needAuth = params.needAuth === '1'
 
@@ -147,8 +160,16 @@ export function SupportAuth({ path }: { path: AuthPath }) {
   const [busy, setBusy] = useState(false)
   const [sending, setSending] = useState(false)
   const [cooldown, setCooldown] = useState(0)
-  const [turnstileSiteKey, setTurnstileSiteKey] = useState('')
+  const [retryCooldown, setRetryCooldown] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
+
+  const actionCapable =
+    authServiceStatus === 'available' &&
+    (path === '/login'
+      ? authCapabilities.login
+      : path === '/register'
+        ? authCapabilities.register && authCapabilities.sendCode
+        : authCapabilities.reset && authCapabilities.sendCode)
 
   useEffect(() => {
     setError('')
@@ -165,22 +186,17 @@ export function SupportAuth({ path }: { path: AuthPath }) {
     return () => window.clearTimeout(t)
   }, [cooldown])
 
-  useEffect(() => {
-    if (path === '/login') return
-    if (window.location.protocol !== 'https:' && window.location.protocol !== 'http:') return
-    let cancelled = false
-    fetch('/api/auth/config', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { turnstileSiteKey?: string } | null) => {
-        if (!cancelled && data?.turnstileSiteKey) {
-          setTurnstileSiteKey(data.turnstileSiteKey)
-        }
-      })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [path])
+  function handleRetryProbe() {
+    if (retryCooldown || !authCopy.canRetry) return
+    setRetryCooldown(true)
+    retryAuthProbe()
+    window.setTimeout(() => setRetryCooldown(false), 1200)
+  }
 
   async function handleSendCode() {
+    if (authServiceStatus !== 'available' || !actionCapable || !authCapabilities.sendCode) {
+      return
+    }
     setError('')
     setInfoMsg('')
     const trimmed = email.trim()
@@ -210,7 +226,7 @@ export function SupportAuth({ path }: { path: AuthPath }) {
         return
       }
       setCooldown(data.cooldown || 60)
-      setInfoMsg('6 位验证码已发往你的邮箱，10 分钟内有效（若未收到请顺手检查垃圾箱）。')
+      setInfoMsg('6 位验证码已提交发送，请查收邮箱（若未收到请检查垃圾箱）。')
     } catch {
       setError('网络请求失败，请检查网络连接后重试')
     } finally {
@@ -220,6 +236,9 @@ export function SupportAuth({ path }: { path: AuthPath }) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (authServiceStatus !== 'available' || !actionCapable) {
+      return
+    }
     setError('')
     setInfoMsg('')
     const trimmed = email.trim()
@@ -266,13 +285,28 @@ export function SupportAuth({ path }: { path: AuthPath }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      const data = (await res.json().catch(() => ({}))) as { user?: AuthUser; sessionToken?: string; pdfPass?: string; error?: string }
+      const data = (await res.json().catch(() => ({}))) as ({
+        user?: AuthUser
+        error?: string
+      } & SessionGrantsPayload)
       if (!res.ok || !data.user) {
         setError(data.error || '操作失败，请稍后重试')
         return
       }
-      setUser(data.user, { sessionToken: data.sessionToken, pdfPass: data.pdfPass })
-      notify(path === '/register' ? '注册成功，已自动登录并开启云同步' : path === '/reset' ? '密码已重置并登录' : '登录成功，已解锁全部真题并同步学习记录')
+      setUser(data.user, {
+        sessionToken: data.sessionToken,
+        pdfPass: data.pdfPass,
+        campusAccess: data.campusAccess,
+        grants: data.grants,
+        allowedMaterials: data.allowedMaterials,
+      })
+      notify(
+        path === '/register'
+          ? '注册成功，已登录当前账号'
+          : path === '/reset'
+            ? '密码已重置并登录'
+            : '登录成功'
+      )
       go(needAuth ? '/library' : '/me')
     } catch {
       setError('网络请求失败，请稍后重试')
@@ -280,6 +314,13 @@ export function SupportAuth({ path }: { path: AuthPath }) {
       setBusy(false)
     }
   }
+
+  const disabledReason =
+    path === '/login'
+      ? '当前服务端暂未开放新登录，已登录会话仍可按权限继续使用。'
+      : !emailReady || !authCapabilities.sendCode
+        ? '当前邮件或验证码服务暂未就绪，暂不支持新注册或通过邮箱重置密码。'
+        : '当前服务端暂未开放此项操作。'
 
   return (
     <Page
@@ -311,11 +352,11 @@ export function SupportAuth({ path }: { path: AuthPath }) {
               <h2 className="sup-heading">{meta.heading}</h2>
             </div>
 
-            {needAuth && !user && (
+            {needAuth && !user && authServiceStatus === 'available' && authCapabilities.campusPdf && (
               <div className="sup-notice">
                 <Lock size={18} className="sup-notice-icon" aria-hidden="true" />
                 <span className="sup-notice-text">
-                  校内历年真题 PDF 仅限登录用户查看和下载。登录或免费注册后即可立即打开全部真题。
+                  受限校内资料需登录后按账号授权范围查看，未获准资料不会开放访问。
                 </span>
               </div>
             )}
@@ -327,8 +368,54 @@ export function SupportAuth({ path }: { path: AuthPath }) {
                   <span>当前已登录为 {user.nickname}（{user.email}）</span>
                 </div>
                 <div className="sup-actions">
-                  <a className="btn primary" href={href('/library')}>前往查看真题资料</a>
+                  <a className="btn primary" href={href('/library')}>前往学习资料</a>
                   <a className="btn" href={href('/me')}>进入个人中心</a>
+                </div>
+              </div>
+            ) : authServiceStatus !== 'available' ? (
+              <div className="sup-stack" data-auth-status={authServiceStatus}>
+                <div className="sup-notice" role="status">
+                  <Info size={18} className="sup-notice-icon" aria-hidden="true" />
+                  <div>
+                    <span className="sup-notice-title">{authCopy.bannerTitle}</span>
+                    <span className="sup-notice-text">{authCopy.bannerDetail}</span>
+                  </div>
+                </div>
+                <div className="sup-actions">
+                  {authCopy.canRetry && (
+                    <button
+                      type="button"
+                      className="btn primary"
+                      disabled={retryCooldown}
+                      onClick={handleRetryProbe}
+                    >
+                      <RefreshCw size={15} aria-hidden="true" />
+                      <span>{retryCooldown ? '正在重试...' : '重新检查服务'}</span>
+                    </button>
+                  )}
+                  <a className={authCopy.canRetry ? 'btn' : 'btn primary'} href={href('/library')}>
+                    返回学习资料
+                  </a>
+                  <a className="btn" href={href('/vault')}>
+                    打开本机学习库
+                  </a>
+                </div>
+              </div>
+            ) : !actionCapable ? (
+              <div className="sup-stack" data-auth-status="capability-disabled">
+                <div className="sup-notice" role="status">
+                  <Info size={18} className="sup-notice-icon" aria-hidden="true" />
+                  <div>
+                    <span className="sup-notice-title">{meta.title}暂未开放</span>
+                    <span className="sup-notice-text">{disabledReason}</span>
+                  </div>
+                </div>
+                <div className="sup-actions">
+                  {path !== '/login' && authCapabilities.login && (
+                    <a className="btn primary" href={href('/login')}>前往登录</a>
+                  )}
+                  <a className="btn" href={href('/library')}>返回学习资料</a>
+                  <a className="btn" href={href('/vault')}>打开本机学习库</a>
                 </div>
               </div>
             ) : (
@@ -367,7 +454,7 @@ export function SupportAuth({ path }: { path: AuthPath }) {
                         <button
                           type="button"
                           className="btn sup-code-btn"
-                          disabled={sending || cooldown > 0}
+                          disabled={sending || cooldown > 0 || !authCapabilities.sendCode}
                           onClick={handleSendCode}
                         >
                           <Mail size={15} aria-hidden="true" />
@@ -437,7 +524,7 @@ export function SupportAuth({ path }: { path: AuthPath }) {
             <div className="sup-auth-footer">
               <div className="sup-actions">
                 {path !== '/login' && <a className="text-link" href={href('/login')}>已有账号？去登录</a>}
-                {path !== '/register' && <a className="text-link" href={href('/register')}>没有账号？免费注册</a>}
+                {path !== '/register' && <a className="text-link" href={href('/register')}>没有账号？去注册</a>}
                 {path !== '/reset' && <a className="text-link" href={href('/reset')}>忘记密码？</a>}
               </div>
             </div>
@@ -449,11 +536,33 @@ export function SupportAuth({ path }: { path: AuthPath }) {
 }
 
 export function SupportMe() {
-  const { params, preferences, setPreference, notify, user, setUser, authHeaders, syncStatus, syncNow, logout, favorites, basket } = useSite()
+  const {
+    params,
+    preferences,
+    setPreference,
+    notify,
+    user,
+    setUser,
+    authHeaders,
+    syncStatus,
+    syncNow,
+    logout,
+    favorites,
+    basket,
+    catalog,
+    offlineStorage,
+    authServiceStatus,
+    authCapabilities,
+    campusGrant,
+    authCopy,
+    retryAuthProbe,
+  } = useSite()
   const isPoints = params.tab === 'points'
   const reducedMotion = preferences.motion === 'reduce'
   const [editNick, setEditNick] = useState(user?.nickname || '')
   const [savingNick, setSavingNick] = useState(false)
+
+  const counts = useMemo(() => getCatalogCounts(catalog.materials), [catalog.materials])
 
   useEffect(() => {
     setEditNick(user?.nickname || '')
@@ -467,7 +576,7 @@ export function SupportMe() {
 
   async function handleSaveNickname(event: FormEvent) {
     event.preventDefault()
-    if (!user || !editNick.trim()) return
+    if (authServiceStatus !== 'available' || !user || !editNick.trim()) return
     setSavingNick(true)
     try {
       const res = await fetch('/api/auth/profile', {
@@ -491,7 +600,30 @@ export function SupportMe() {
   }
 
   const syncLabel =
-    !user ? '未登录（仅本机）' : syncStatus === 'syncing' ? '同步中...' : syncStatus === 'synced' ? '已云端同步' : syncStatus === 'error' ? '同步异常，可手动重试' : '已开启云同步'
+    authServiceStatus !== 'available' || !user || !authCapabilities.sync
+      ? authCopy.meSyncFallback
+      : syncStatus === 'syncing'
+        ? '同步中...'
+        : syncStatus === 'synced'
+          ? '已云端同步'
+          : syncStatus === 'error'
+            ? '同步失败，记录已保留在本机'
+            : '尚未同步（仅本机）'
+
+  const pdfAccessLabel =
+    counts.campusCount === 0
+      ? `公开基础资料 ${counts.publicCount} 份`
+      : authServiceStatus === 'offline'
+        ? `本机目录 ${counts.total} 份`
+        : !user
+          ? `公开基础资料 ${counts.publicCount} 份`
+          : !authCapabilities.campusPdf
+            ? `公开资料 ${counts.publicCount} 份（受限资料未开放）`
+            : campusGrant === 'granted'
+              ? '按账号授权范围开放'
+              : campusGrant === 'revoked'
+                ? '受限资料权限已撤回'
+                : '仅公开资料（未获受限资料许可）'
 
   return (
     <Page
@@ -502,9 +634,13 @@ export function SupportMe() {
             <LogOut size={15} aria-hidden="true" />
             <span>退出登录</span>
           </button>
-        ) : (
+        ) : authServiceStatus === 'available' && authCapabilities.login ? (
           <a className="btn primary" href={href('/login')}>
             登录 / 注册
+          </a>
+        ) : (
+          <a className="btn" href={href('/library')}>
+            浏览学习资料
           </a>
         )
       }
@@ -529,7 +665,7 @@ export function SupportMe() {
                 <div className="sup-side-kv">
                   <div className="sup-kv-row">
                     <span className="sup-kv-label">访问方式</span>
-                    <span className="sup-kv-value">{user ? '已登录会员' : '游客模式'}</span>
+                    <span className="sup-kv-value">{authCopy.meAccessLabel}</span>
                   </div>
                   {user && (
                     <div className="sup-kv-row">
@@ -538,8 +674,8 @@ export function SupportMe() {
                     </div>
                   )}
                   <div className="sup-kv-row">
-                    <span className="sup-kv-label">真题 PDF 权限</span>
-                    <span className="sup-kv-value">{user ? '已解锁全部 396 份' : '仅公开基础 24 份'}</span>
+                    <span className="sup-kv-label">资料访问范围</span>
+                    <span className="sup-kv-value">{pdfAccessLabel}</span>
                   </div>
                   <div className="sup-kv-row">
                     <span className="sup-kv-label">跨设备云同步</span>
@@ -574,6 +710,18 @@ export function SupportMe() {
             </aside>
 
             <div className="sup-stack sup-min0">
+              {offlineStorage && (
+                <div className="sup-notice" role="alert">
+                  <Info size={18} className="sup-notice-icon" aria-hidden="true" />
+                  <div>
+                    <span className="sup-notice-title">本机浏览器存储不可用</span>
+                    <span className="sup-notice-text">
+                      当前浏览器禁止或无法写入本地存储，关闭页面后本次收藏、选题与笔记改动可能丢失。
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {user ? (
                 <section className="panel" aria-labelledby="sup-profile-heading">
                   <div className="sup-panel-head">
@@ -607,30 +755,70 @@ export function SupportMe() {
                     <div className="sup-setting-copy">
                       <span className="sup-subheading">学习记录云端同步</span>
                       <p className="sup-meta">
-                        当前已记录 {favorites.length} 道收藏题目、{basket.length} 道组卷备选题，以及个人知识库笔记与显示偏好。换设备登录同一邮箱即可自动恢复。
+                        当前已记录 {favorites.length} 道收藏题目、{basket.length} 道组卷备选题，以及个人知识库笔记与显示偏好。
+                        {authCapabilities.sync
+                          ? syncStatus === 'error'
+                            ? '最近一次同步未成功，本机记录已保留，可稍后手动重试。'
+                            : '同步结果以上方状态标签为准。'
+                          : '当前服务端未开放云端同步，记录仅保存在本机。'}
                       </p>
                     </div>
-                    <button type="button" className="btn" onClick={() => void syncNow()}>
-                      <RefreshCw size={15} aria-hidden="true" />
-                      <span>立即同步</span>
-                    </button>
+                    {authCapabilities.sync && (
+                      <button type="button" className="btn" onClick={() => void syncNow()}>
+                        <RefreshCw size={15} aria-hidden="true" />
+                        <span>{syncStatus === 'error' ? '重试同步' : '立即同步'}</span>
+                      </button>
+                    )}
                   </div>
                 </section>
-              ) : (
+              ) : authServiceStatus === 'available' ? (
                 <section className="panel" aria-labelledby="sup-guest-cta">
                   <div className="sup-panel-head">
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <Cloud size={17} color="var(--blue)" aria-hidden="true" />
-                      <h2 id="sup-guest-cta" className="sup-heading">登录以解锁全部真题与云同步</h2>
+                      <h2 id="sup-guest-cta" className="sup-heading">登录账号与同步说明</h2>
                     </div>
-                    <span className="sup-tag">免费注册</span>
+                    <span className="sup-tag">{authCapabilities.login ? '可登录' : '暂未开放新登录'}</span>
                   </div>
                   <p className="sup-meta" style={{ marginBottom: 16 }}>
-                    注册只需常用邮箱（QQ / 163 / Gmail / 校园邮箱均可）。登录后即可查看并下载全部 207 套历年真题 PDF，并将当前浏览器的收藏、选题与笔记自动同步到云端。
+                    {authCopy.bannerDetail}
+                    {counts.campusCount > 0 && authCapabilities.campusPdf
+                      ? ` 当前目录含公开资料 ${counts.publicCount} 份，受限资料按登录后实际授权范围开放。`
+                      : ''}
                   </p>
                   <div className="sup-actions">
-                    <a className="btn primary" href={href('/login')}>立即登录</a>
-                    <a className="btn" href={href('/register')}>免费注册账号</a>
+                    {authCapabilities.login && <a className="btn primary" href={href('/login')}>前往登录</a>}
+                    {authCapabilities.register && authCapabilities.sendCode && (
+                      <a className="btn" href={href('/register')}>注册账号</a>
+                    )}
+                    <a className="btn" href={href('/vault')}>打开本机学习库</a>
+                  </div>
+                </section>
+              ) : (
+                <section className="panel" aria-labelledby="sup-status-heading">
+                  <div className="sup-panel-head">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Cloud size={17} color="var(--blue)" aria-hidden="true" />
+                      <h2 id="sup-status-heading" className="sup-heading">{authCopy.bannerTitle}</h2>
+                    </div>
+                    <span className="sup-tag">{authCopy.meAccessLabel}</span>
+                  </div>
+                  <p className="sup-meta" style={{ marginBottom: 16 }}>
+                    {authCopy.bannerDetail}
+                  </p>
+                  <div className="sup-actions">
+                    {authCopy.canRetry && (
+                      <button type="button" className="btn primary" onClick={retryAuthProbe}>
+                        <RefreshCw size={15} aria-hidden="true" />
+                        <span>重新检查服务</span>
+                      </button>
+                    )}
+                    <a className={authCopy.canRetry ? 'btn' : 'btn primary'} href={href('/vault')}>
+                      打开本机学习库
+                    </a>
+                    <a className="btn" href={href('/library')}>
+                      浏览学习资料
+                    </a>
                   </div>
                 </section>
               )}
@@ -683,14 +871,14 @@ export function SupportMe() {
           <section className="panel" aria-labelledby="sup-points-heading">
             <div className="sup-panel-head">
               <h2 id="sup-points-heading" className="sup-heading">积分与权益说明</h2>
-              <span className="sup-tag">免费开放</span>
+              <span className="sup-tag">暂未开放积分</span>
             </div>
             <div className="sup-notice">
               <Info size={18} className="sup-notice-icon" aria-hidden="true" />
               <div>
-                <span className="sup-notice-title">当前全部功能免费开放</span>
+                <span className="sup-notice-title">当前未启用积分与付费体系</span>
                 <span className="sup-notice-text">
-                  注册登录习课会账号即可免费查看全部真题与开启云端同步，无需消耗积分。
+                  站内不会生成或消耗积分额度；公开基础资料可直接免费浏览，受限资料按服务端实际开放与授权范围访问。
                 </span>
               </div>
             </div>

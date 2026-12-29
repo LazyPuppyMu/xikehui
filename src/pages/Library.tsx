@@ -95,8 +95,7 @@ function parseDateTimestamp(raw: string): number {
 }
 
 export default function Library(): ReactNode {
-  const { params, update, catalog, user, campusFileHref } = useSite()
-  const isOnlineHttp = typeof window !== 'undefined' && (window.location.protocol === 'https:' || window.location.protocol === 'http:')
+  const { params, update, catalog, resolveCampusAccess } = useSite()
   const currentYear = new Date().getFullYear()
 
   const query = params.q?.trim() ?? ''
@@ -576,25 +575,44 @@ export default function Library(): ReactNode {
                         {hostLabel ?? (material.hasAnswer ? '含参考答案' : categoryLabel)}
                       </span>
                       {safeUrl ? (
-                        isOnlineHttp && !user && safeUrl.startsWith('./files/campus/') ? (
-                          <a
-                            className="res-card-link"
-                            href={href('/login', { needAuth: '1' })}
-                          >
-                            <Lock size={14} aria-hidden="true" />
-                            <span>登录后查看</span>
-                          </a>
-                        ) : (
-                          <a
-                            className="res-card-link"
-                            href={campusFileHref(safeUrl)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            <span>查看资料</span>
-                            <ArrowUpRight size={14} aria-hidden="true" />
-                          </a>
-                        )
+                        (() => {
+                          const access = resolveCampusAccess(safeUrl, material.id)
+                          if (access.action === 'login') {
+                            return (
+                              <a
+                                className="res-card-link"
+                                href={access.href}
+                                title={access.reason}
+                              >
+                                <Lock size={14} aria-hidden="true" />
+                                <span>{access.label}</span>
+                              </a>
+                            )
+                          }
+                          if (access.action === 'blocked') {
+                            return (
+                              <span
+                                className="res-card-link-disabled"
+                                aria-disabled="true"
+                                title={access.reason}
+                              >
+                                <Lock size={14} aria-hidden="true" />
+                                <span>{access.label}</span>
+                              </span>
+                            )
+                          }
+                          return (
+                            <a
+                              className="res-card-link"
+                              href={access.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <span>{access.label}</span>
+                              <ArrowUpRight size={14} aria-hidden="true" />
+                            </a>
+                          )
+                        })()
                       ) : (
                         <span className="res-card-link-disabled" aria-disabled="true">
                           暂未提供链接

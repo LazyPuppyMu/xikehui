@@ -1,5 +1,12 @@
 # 近期交接
 
+## 2026-12-29 · AG-02 账号四态、共享文案与统一权限入口（Issue #7）
+
+- **基线与分支**　起点 `dev/phase-01` @ `1a86720`，任务分支 `fix/ag-02-auth`（独立工作树开发，未修改 `main`）。详见 [AG-02 开发交付记录](results/AG-02-dev.md)。
+- **核心改动**　在 `src/core/context.tsx` 接入 `readAuthConfig` 实现 `offline` / `checking` / `available` / `unavailable` 四态集中探测、4 秒超时与 `probeSeq`/`sessionSeq` 防竞态、会话恢复与 `login` 开关解耦、同步读取失败防覆盖保护；新增 `src/core/authCopy.ts` 统一 `SupportAccount.tsx`、`SupportDocs.tsx`、`Chrome.tsx`、`Vault.tsx` 动态文案与动态目录计数，移除硬编码线上数量；新增统一访问判断 `useSite().resolveCampusAccess(rawUrl, materialId?)` 并最小接入 `Library.tsx` 与 `PaperQuestionCard.tsx`（未改动搜索、排序或分页）。
+- **测试与验证**　保留 `tests/smoke.mjs` 原断言未放宽，新增 `tests/auth-flow.mjs`（覆盖 T-01 至 T-15）并接入 `npm run test:auth` 与 `npm run verify`。实测 `npm run check`、`npm test`（20/20）、`npm run build:base`、`npm run verify`（含 `smoke`、`test:auth`、`flows`、`edges`、`test:catalog`、`test:motion`）全链通过。
+- **未测项与下一步**　未连接真实生产认证、未发真实验证码、未做手机真机实测。合并进 `dev/phase-01` 后，FE-01A 可同步该分支并直接在 `Library.tsx` / `PaperQuestionCard.tsx` 复用 `resolveCampusAccess(rawUrl, materialId)`。
+
 ## 2026-12-29 · DEV-01 开工
 
 主线基线 6aaaf81，开发分支 dev/phase-01 汇入文档 #2、#4（已含 #3）、#5 的提交，未修改远端 main。按[当期分工](DEV-01.md)各自建分支，不重复应用旧文档补丁。

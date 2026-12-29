@@ -168,7 +168,7 @@ function getShareTarget(routeHash: string): {
 }
 
 export function Nav() {
-  const { path, params, notify, user } = useSite()
+  const { path, params, notify, user, authCopy } = useSite()
   const currentPath = normalizePath(path)
   const routeHash = href(path, params)
 
@@ -669,7 +669,7 @@ export function Nav() {
 
           <div className="chr-dialog-body">
             <p className="chr-help-intro">
-              可按课程查资料、搜题预览、设置组卷结构，并在本机管理收藏、选题与笔记。在线出卷、答题、登录、投稿、积分和 AI 暂未开放。
+              {authCopy.chromeHelpIntro}
             </p>
 
             <div className="chr-help-list">
