@@ -2,7 +2,9 @@
 
 适用两位开发者和各自使用的 Antigravity、DeepSeek Harness、GPT / Codex。GitHub 保存共同进度，聊天记录只作个人辅助。AI 由对应开发者负责，不能单独代表另一位开发者审核自己的变更。
 
-**本期分支约定**　[DEV-01](docs/team/DEV-01.md) 启动后，以下开工、更新和 PR 基线中的 main 均以 dev/phase-01 为准。main 是受审查的最终目标，保留查看其差异。不要把任务 PR 直接合入 main。外部 fork 请使用指向项目仓库的 upstream 替代 origin 拉取基线，推送仍用个人 fork。
+**本期分支约定**　[DEV-01](docs/team/DEV-01.md) 使用 dev/phase-01 联调。main 是受审查的最终目标，保留查看其差异。不要把任务 PR 直接合入 main。外部 fork 请使用指向项目仓库的 upstream 替代 origin 拉取基线，推送仍用个人 fork。
+
+**每次修改同步开发文档。** 按[交接规则](docs/team/HANDOFF.md)首次安装提交检查，开工先建草稿，随改随写。每次普通变更提交新增一篇交接。未提交、失败或暂停时也要保存进度。
 
 ## 每次重新开始
 
@@ -12,12 +14,13 @@
    git status --short --branch
    git fetch origin
    git log -1 --oneline origin/main
-   git log --left-right --oneline HEAD...origin/main
-   git diff --name-status HEAD...origin/main
+   git log --left-right --oneline HEAD...origin/dev/phase-01
+   git diff --name-status origin/dev/phase-01...HEAD
+   node tools/handoff.mjs status
    ```
 
-2. 本地 main 干净且没有分叉时，切到 main 后执行 `git pull --ff-only origin main`。工作分支先看上游变更，在工作区干净时合入 `origin/main`，解决冲突后重跑相关测试。如有他人的未提交改动，原地保留，改用独立目录或工作树。不要重置、强推或覆盖文件。网络不可用时标注未核验远端。
-3. 比较上一次交接提交和当前 main，读 [交接记录](docs/team/CHANGES.md)、[任务板](docs/team/README.md) 与对应任务。查看同编号的开放 Issue、PR、最近合并的 PR。优先确认是否有人正在改相同文件。
+2. 新任务从远端联调基线创建独立工作树，已有任务先核对自己的分支与上游。仅在确需同步且自身工作树干净时合入联调基线，解决冲突后重测。如有他人的未提交改动，原地保留。不要重置、强推或覆盖文件。网络不可用时标注未核验远端。
+3. 比较上一次交接提交和当前联调基线，读[逐次交接](docs/team/handoffs/)、[里程碑](docs/team/CHANGES.md)、[任务板](docs/team/README.md)与对应任务。查看同编号的开放 Issue、PR、最近合并的 PR。优先确认是否有人正在改相同文件。
 4. 每个执行会话只认领一个清晰范围。在 Issue 写负责人、任务号、基线 SHA、分支、影响路径及交付条件。新分支使用 `docs/fe-01-search-audit`、`fix/fe-01-search` 这类名称。别在同一工作目录让多个助手同时编辑。
 
 ## 谁更新什么
@@ -31,18 +34,16 @@
 | 改变原约定 | 在任务书中记录日期、依据、选择、影响和替代的旧规则 | 负责人及受影响的执行者 |
 | 合并或发布 | 同 PR 更新任务板、最近交接。部署后由负责人另补线上版本、时间、检查和回退点 | 下一位接手者 |
 
-文档归属见[文档索引](docs/README.md)。只更新自己负责的任务行，新交接追加在「近期交接」下方。遇到多人修改同一表格时保留双方条目，按每项最新证据解决冲突。不要让同一任务同时存在两份互相矛盾的进度表。
+文档归属见[文档索引](docs/README.md)。只更新自己负责的任务行，逐次交接写独立文件，重大进展再写入「近期交接」。遇到多人修改同一表格时保留双方条目，按每项最新证据解决冲突。不要让同一任务同时存在两份互相矛盾的进度表。
 
 ## 从提交到接班
 
 1. 在 Issue 报进行中或阻塞。遇到阻塞写已查证据、影响、还能继续的工作及需要谁决定。切换人或模型前，将分支、最后提交、未提交情况与下一步写清。聊天里说过不等于已共享。
 2. 改动和配套文档放在同一个 PR。提交前逐个检查 `git diff --cached --name-status` 和 `git diff --cached --check`。只暂存本任务文件，图片、附件及日志同样检查。禁止传播个人数据、私有原卷、生产配置和密钥。
 3. PR 标题带任务号，正文关联 Issue、填写验证结果和下一步。有接口变化附兼容策略。文档改动检查路径和前后表述，功能变更按影响跑测试。失败必须保留，不删断言换通过。
-4. 另一位开发者复核，确认工作树与 main 的差异、测试证据和用户范围。合并后在 Issue 里补真实合并 SHA、PR 链接和影响，指定接手人。上线另记。不要在提交前猜测本次提交 SHA。
+4. 另一位开发者复核，确认分支与联调基线的差异、逐次交接、测试证据和用户范围。合并后在 Issue 里补真实合并 SHA、PR 链接和影响，指定接手人。上线另记。不要在提交前猜测本次提交 SHA。
 5. 接手人订阅相关 Issue / PR，可在仓库 Watch 中选择合适的通知范围。拉取后在同一线程回复「已同步至短 SHA，接手任务号，剩余风险」。未回执就标记待确认。Git 不会把改动自动拉进另一个人的电脑，已打开的 AI 会话也不会自动更新。
 
 ## 各工具共用的开场指令
 
-> 请读取根目录 AGENTS.md、CONTRIBUTING.md、docs/team/README.md 和 docs/team/CHANGES.md。核对最新 origin/main 与本地分支，查当前任务对应的 Issue 和 PR。先报告版本差异、任务范围、冲突和交付物，再按任务书执行。没有网络或权限就明确未核项。不要处理其他人的改动。
-
-本期请追加「从 origin/dev/phase-01 读取 docs/team/DEV-01.md，按对应 Issue 实施并提交面向 dev/phase-01 的任务 PR」。个人 fork 的上游为 upstream。前端队友接 #8，反重力接 #7，DSH 接 #9。资料盲测使用隔离输入，不提前提供答案。
+> 请从 AGENTS.md 和 docs/team/HANDOFF.md 接手，核对最新 dev/phase-01、当前工作树、任务 PR 与未提交交接，说明上次停在哪和下一步。只做分配范围，每项修改立即更新开发文档，每次提交带新交接，停下前写清接续点。
