@@ -1,0 +1,24 @@
+name: Development handoff
+on:
+  pull_request:
+    branches: [dev/phase-01, main]
+permissions:
+  contents: read
+jobs:
+  handoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify each new commit
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node tools/handoff.mjs range "$BASE_SHA" "$HEAD_SHA"
+      - run: node --test tests/handoff.test.mjs

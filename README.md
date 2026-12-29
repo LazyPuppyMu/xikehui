@@ -1,5 +1,7 @@
 # 习课会
 
+新会话从[开发交接规则](docs/team/HANDOFF.md)和[逐次记录](docs/team/handoffs/)接手。首次在可信工作树运行 `node tools/handoff.mjs install`，以后每次修改同步更新开发文档，每个普通变更提交附一篇新记录。
+
 正式站 [xikehui.net](https://xikehui.net/) · [团队分工与进度](docs/team/README.md) · [协作规则](CONTRIBUTING.md) · [最近交接](docs/team/CHANGES.md) · [AI 入口](AGENTS.md)
 
 **接手前先同步。** 看任务板及对应的 [Issues](https://github.com/LazyPuppyMu/xikehui/issues) 和 [PR](https://github.com/LazyPuppyMu/xikehui/pulls)。当前已知的账号页面与冒烟测试冲突见 [QA-02](docs/team/QA-02.md)。未通过完整验证的版本不要直接部署。
