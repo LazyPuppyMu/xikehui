@@ -3,12 +3,15 @@ from contextlib import closing
 from dataclasses import dataclass
 from io import BytesIO
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageOps
 import pypdfium2 as pdfium
 from pypdf import PdfReader, PdfWriter
 from reportlab.pdfgen.canvas import Canvas
 
-from evidence import Evidence, native_text
+from evidence import Evidence, FOOTER_START, HEADER_END, native_text
+
+
+PREVIEW_SIZE = (160, 220)
 
 
 @dataclass
@@ -32,7 +35,27 @@ class Sheet:
 
 
 def preview(gray):
-    return gray.resize((160, 220), Image.Resampling.BOX).tobytes()
+    return gray.resize(PREVIEW_SIZE, Image.Resampling.BOX).tobytes()
+
+
+def repeated_body(pages):
+    """A repeated scan can have a new page number stamped in the margin."""
+    w, h = PREVIEW_SIZE
+    region = (0, round(h * HEADER_END), w, round(h * FOOTER_START))
+    seen = []
+    for page in pages:
+        number = page.evidence.number
+        if number is None or page.evidence.rotation is None:
+            continue
+        body = Image.frombytes("L", PREVIEW_SIZE, page.preview).crop(region)
+        if body.getextrema()[0] >= 180:
+            continue  # Don't treat matching empty space as a repeated scan.
+        for earlier_number, earlier in seen:
+            # Allow small JPEG rounding errors, but require agreement at every pixel.
+            if number != earlier_number and ImageChops.difference(body, earlier).getextrema()[1] <= 8:
+                return True
+        seen.append((number, body))
+    return False
 
 
 def measure(name, index, source, gray, evidence, cropped=False):
@@ -131,6 +154,8 @@ def check_set(pages, *, all_readable):
             issues.add("inconsistent_geometry")
         if any(p.preview == earlier.preview for i,p in enumerate(pages) for earlier in pages[:i]):
             issues.add("duplicate_image")
+        if repeated_body(pages):
+            issues.add("possible_duplicate_body")
     return sorted(issues), missing
 
 

@@ -77,6 +77,8 @@ python -B check.py --manifest job.json --input in --output out
 - `review` 包括页码或方向未知、页码被遮挡、疑似跨卷、重页、缺页、几何比例不一、输出复验失败等。常用标志有 `printed_page_unknown`、`total_unknown`、`orientation_conflict`、`number_obscured`、`identity_unknown`、`possible_mixed_papers`、`duplicate_number`、`duplicate_image`、`missing_pages`、`possible_crop` 和 `output_unverified`。
 - `error` 包括路径不合法、标识错误、损坏、加密或不支持的文件。按 `errors` 中的索引回查本机清单，不把原件、报告或题面粘贴到公开渠道。
 
+相同页码和完全重复的图像分别标记为 `duplicate_number` 和 `duplicate_image`。有时重新编页会给重复内容印上不同页码。工具还会把转正后的非空正文缩略图逐像素比较，忽略页眉页脚并允许少量 JPEG 灰度差异。正文吻合且印刷页码不同时标记 `possible_duplicate_body`，保留全部原页映射，交人工核对。统一答题模板可能触发此提示，较大位移或重度压缩可能使重复内容无法判定。
+
 页码证据取自转正后的页眉和页脚，支持「第 1 页 共 3 页」「共 3 页 第 1 页」「Page 1 of 3」及独立的「1 / 3」等。无总数、混合编号、仅文件名有页码时不推测。墨迹触边或显示框截短会提示复核。空白区被裁、同卷头的不同试卷、低清图的两次同错、手写和任意倾斜可能无法分辨。阅读副本供人工核对，入库决定由验收方作出。
 
 ## 重跑

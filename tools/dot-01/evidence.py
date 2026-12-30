@@ -16,6 +16,7 @@ from pypdfium2 import raw
 
 
 # Only count explicit pagination in the outer bands, never filenames or question numbers.
+HEADER_END, FOOTER_START = .18, .84
 NUMBER = re.compile(
     r"第(?P<cn>\d{1,4})页[,，、/·\-]*(?:共|总计|总)?(?P<ct>\d{1,4})页"
     r"|共(?P<rt>\d{1,4})页[,，、/·\-]*第(?P<rev>\d{1,4})页"
@@ -118,7 +119,7 @@ def native_text(page, bitmap, gray):
             if not (0 < x < 1 and 0 < y < 1):
                 continue
             x, y = corrected_xy(x, y, turn)
-            if y < .18 or y > .84:
+            if y < HEADER_END or y > FOOTER_START:
                 box = (max(0, min(x0,x1)), max(0, min(y0,y1)),
                        min(gray.width, max(x0,x1)), min(gray.height, max(y0,y1)))
                 patch = gray.crop(box)
@@ -145,7 +146,7 @@ def native_text(page, bitmap, gray):
         rows[-1][1].append((x, ch))
     top, bottom = [], []
     for y, chars in rows:
-        (top if y < .18 else bottom).append("".join(c for _, c in sorted(chars)))
+        (top if y < HEADER_END else bottom).append("".join(c for _, c in sorted(chars)))
     result = margins(top, bottom, turn)
     if result.total:
         result.confidence = "visible_text"
@@ -197,8 +198,8 @@ class LocalOCR:
         for turn in (0, 90, 180, 270):
             upright = gray.rotate(-turn, expand=True)
             w, h = upright.size
-            top = upright.crop((0, 0, w, round(h * .18)))
-            bottom = upright.crop((0, round(h * .84), w, h))
+            top = upright.crop((0, 0, w, round(h * HEADER_END)))
+            bottom = upright.crop((0, round(h * FOOTER_START), w, h))
 
             def read_at(width):
                 def lines(strip):

@@ -38,7 +38,7 @@ def compose(records):
         c.drawString(46, 350, f"Region {n}")
         c.drawString(46, 300, "A body fraction 1 / 7 is not a page number.")
         c.setFillColorRGB(.05, .16, .34)
-        c.rect(42, 160, n*57, 75, fill=1)
+        c.rect(42, 160, 57 if kind == "shared-layout" else n*57, 75, fill=1)
         c.setFillColorRGB(0, 0, 0)
         c.drawRightString(395, 24, footer)
         if kind == "masked":
@@ -62,6 +62,21 @@ def scanned(n, turn, *, english=False):
     return im.rotate(-turn, expand=True)
 
 
+def run_batch(root, groups):
+    items = [{"id": name, "files": files} for name, files in groups.items()]
+    job = root / "test.json"
+    job.write_text(json.dumps({"batch": "blind2", "items": items}), encoding="utf-8")
+    cli = Path(__file__).with_name("check.py").resolve()
+    result = subprocess.run([sys.executable, "-B", str(cli), "--manifest", job.name,
+                             "--input", "cards", "--output", "result"],
+                            cwd=root, text=True, capture_output=True, timeout=120)
+    if result.returncode not in (0, 1):
+        raise RuntimeError("CLI did not produce a report")
+    out = root / "result"
+    rows = json.loads((out / "report.json").read_bytes())["items"]
+    return out, {row["id"]: row for row in rows}
+
+
 class IndependentLayouts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -82,6 +97,8 @@ class IndependentLayouts(unittest.TestCase):
             "partial": [(1,0,title,"Page 1 of 2",""), (2,0,title,"","")],
             "references": [(1,0,title,"Refer to Page 1 of 1 in the insert","")],
             "bad-total": [(1,0,title,"Page 1 of 0","")],
+            "reprinted": [(1,0,title,"Page 1 of 2",""), (1,0,title,"Page 2 of 2","")],
+            "shared-layout": [(n,0,title,f"Page {n} of 2","shared-layout") for n in (2,1)],
             "single": [(1,0,"Practice Exam ORBIT","Page 1 of 2","")],
         }
         for name, records in cases.items():
@@ -92,17 +109,24 @@ class IndependentLayouts(unittest.TestCase):
         groups = {name:[name + ".pdf"] for name in cases if name != "single"}
         groups["mixed-formats"] = ["last.png", "single.pdf"]
         groups["raster"] = ["raster.pdf"]
-        items = [{"id": name, "files": files} for name, files in groups.items()]
-        job = root / "test.json"
-        job.write_text(json.dumps({"batch": "blind2", "items": items}), encoding="utf-8")
-        cli = Path(__file__).with_name("check.py").resolve()
-        result = subprocess.run([sys.executable, "-B", str(cli), "--manifest", job.name,
-                                 "--input", "cards", "--output", "result"],
-                                cwd=root, text=True, capture_output=True, timeout=90)
-        if result.returncode not in (0,1):
-            raise RuntimeError("CLI did not produce a report")
-        cls.out = root / "result"
-        cls.items = {row["id"]: row for row in json.loads((cls.out/"report.json").read_bytes())["items"]}
+        cls.out, cls.items = run_batch(root, groups)
+
+    def test_reprinted_body_preserves_both_sources(self):
+        row = self.items["reprinted"]
+        self.assertEqual(row["status"], "review")
+        self.assertIn("possible_duplicate_body", row["issues"])
+        self.assertIsNone(row["readingPdf"])
+        self.assertEqual([(p["sourcePage"], p["printedPage"], p["outputPage"])
+                          for p in row["pages"]], [(1, 1, None), (2, 2, None)])
+
+    def test_shared_layout_with_one_changed_digit(self):
+        row = self.items["shared-layout"]
+        self.assertEqual(row["status"], "ready", row["issues"])
+        self.assertEqual([p["outputPage"] for p in row["pages"]], [2, 1])
+        pdf = PdfReader(self.out / row["readingPdf"])
+        self.assertEqual(len(pdf.pages), 2)
+        for n, page in enumerate(pdf.pages, 1):
+            self.assertIn(f"Region {n}", page.extract_text())
 
     def test_content_rotated_inside_pdf(self):
         item = self.items["content-turns"]
@@ -151,6 +175,78 @@ class IndependentLayouts(unittest.TestCase):
                 im = doc[i].render().to_pil().convert("L").resize((105,150))
                 self.assertEqual([im.getpixel((x,100)) < 110 for x in [17,32,45]],
                                  [j <= i for j in range(3)])
+
+
+def scan_card(path, n, total=2, *, body=None, course="机械基础", form="甲卷", flag="", turn=0):
+    im = Image.new("RGB", (1250, 1780), "white")
+    draw = ImageDraw.Draw(im)
+    face = "msyh.ttc" if os.name == "nt" else "DejaVuSans.ttf"
+
+    def label(y, text, size=48):
+        draw.text((625, y), text, fill="#151515", font=ImageFont.truetype(face, size), anchor="mm")
+
+    label(105, f"合成演练 {course} {form}")
+    body = n if body is None else body
+    label(535, f"校验样例 {body}")
+    for j in range(8):
+        draw.rectangle((180, 735+j*66, 400+body*(50+j*21), 755+j*66), fill="#1b3540")
+    if flag != "none":
+        label(1675, f"第 {n} 页 共 {total} 页", 39)
+    if flag == "edge":
+        draw.rectangle((0, 1200, 140, 1300), fill="black")
+    if flag == "crop":
+        im = im.crop((0, 0, 1250, 1610))
+    im.rotate(turn, expand=True).save(path, quality=93)
+
+
+class ScanRisks(unittest.TestCase):
+    def test_unambiguous_copy_and_risks(self):
+        with TemporaryDirectory(prefix="dot01-scan-") as tmp:
+            root = Path(tmp)
+            src = root / "cards"
+            src.mkdir()
+            scan_card(src / "a.png", 1)
+            scan_card(src / "b.jpg", 2, turn=90)
+            scan_card(src / "gap.png", 1, 3)
+            scan_card(src / "end.jpg", 3, 3, turn=180)
+            scan_card(src / "other.png", 2, form="乙卷")
+            scan_card(src / "course.png", 2, course="建筑基础")
+            scan_card(src / "trim.png", 2, flag="crop")
+            scan_card(src / "unmarked.png", 2, flag="none")
+            scan_card(src / "edge.png", 2, flag="edge")
+            scan_card(src / "dup.png", 2, body=1)
+            scan_card(src / "turned.jpg", 2, body=1, turn=270)
+            groups = {
+                "clear": ["b.jpg", "a.png"], "gap": ["gap.png", "end.jpg"],
+                "mixed": ["a.png", "other.png"], "course": ["a.png", "course.png"],
+                "repeat": ["a.png", "b.jpg", "a.png"], "trim": ["a.png", "trim.png"],
+                "unmarked": ["a.png", "unmarked.png"], "edge": ["a.png", "edge.png"],
+                "duplicate-body": ["a.png", "dup.png"], "turned-body": ["a.png", "turned.jpg"],
+            }
+            before = {f: f.read_bytes() for f in src.iterdir()}
+            out, rows = run_batch(root, groups)
+            self.assertEqual(list(rows), list(groups))
+            self.assertTrue(all(f.read_bytes() == data for f, data in before.items()))
+            for key, files in groups.items():
+                with self.subTest(group=key):
+                    row = rows[key]
+                    self.assertEqual([p["file"] for p in row["pages"]], files)
+                    if key == "clear" and os.name == "nt":
+                        self.assertEqual(row["status"], "ready", row["issues"])
+                        self.assertEqual([p["outputPage"] for p in row["pages"]], [2, 1])
+                        self.assertEqual([p["rotation"] for p in row["pages"]], [90, 0])
+                        self.assertEqual(len(PdfReader(out / row["readingPdf"]).pages), 2)
+                        continue
+                    self.assertEqual(row["status"], "review")
+                    self.assertIsNone(row["readingPdf"])
+                    self.assertTrue(all(p["outputPage"] is None for p in row["pages"]))
+                    if os.name == "nt":
+                        if key == "gap":
+                            self.assertEqual(row["missingPages"], [2])
+                        if key in ("duplicate-body", "turned-body"):
+                            self.assertIn("possible_duplicate_body", row["issues"])
+                            self.assertEqual([p["printedPage"] for p in row["pages"]], [1, 2])
+            self.assertEqual(len(list(out.glob("*.pdf"))), int(os.name == "nt"))
 
 
 class Permutations(unittest.TestCase):
