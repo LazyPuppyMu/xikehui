@@ -48,7 +48,14 @@ export function PaperQuestionCard({
   const answerPanelId = `a3-answer-${question.id}-${index}`;
   const orderLabel = String(index + 1).padStart(2, '0');
 
-  const sourceUrl = material && originalLink(material.url, question.page)
+  const isInSitePdf = material && (material.url.startsWith('./files/papers/') || material.url.startsWith('./files/study/'))
+  const sourceUrl = isInSitePdf
+    ? href('/reader', {
+        id: material.id,
+        page: question.page > 0 ? String(question.page) : undefined,
+        split: material.answerMaterialId ? '1' : undefined,
+      })
+    : material && originalLink(material.url, question.page)
   const sourceLabel = material
     ? question.page > 0
       ? `${material.title} 第 ${question.page} 页`
@@ -187,7 +194,9 @@ export function PaperQuestionCard({
           <span className="a3-q-source">
             <BookOpen size={14} aria-hidden="true" />
             {sourceUrl
-              ? <a className="text-link" href={sourceUrl} target="_blank" rel="noopener noreferrer">{sourceLabel}</a>
+              ? isInSitePdf
+                ? <a className="text-link" href={sourceUrl}>{sourceLabel}</a>
+                : <a className="text-link" href={sourceUrl} target="_blank" rel="noopener noreferrer">{sourceLabel}</a>
               : <span>{sourceLabel}</span>}
           </span>
         </div>

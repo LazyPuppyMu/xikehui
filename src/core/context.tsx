@@ -1,7 +1,25 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { href, parseRoute, viewTitle, type Query } from './routes'
-import { parseLocal, toggleId, studentCatalog, type LocalState } from './model'
+import { parseLocal, toggleId, studentCatalog, validateCatalog, type Catalog, type LocalState } from './model'
+import {
+  addMistake as addMistakeItem,
+  clearMistakes as clearAllMistakes,
+  readStudyMemory,
+  recordRecentMaterial,
+  removeMistake as removeMistakeItem,
+  setSepiaMode,
+  toggleDoneMaterial,
+  toggleMistake as toggleMistakeItem,
+  writeStudyMemory,
+  type StudyMemory,
+} from './studyMemory'
 import data from '../data/catalog.json'
+
+declare global {
+  interface Window {
+    __XKH_CATALOG_URL__?: string
+  }
+}
 
 export interface AuthUser {
   id: string
@@ -13,30 +31,23 @@ export interface AuthUser {
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error'
 
 const campus = import.meta.glob('../data/campus.local.json', { eager: true, import: 'default' })
-const catalog = studentCatalog(data, campus['../data/campus.local.json'])
-const questionIds = catalog.questions.map(q => q.id)
+const initialCatalog: Catalog = studentCatalog(data, campus['../data/campus.local.json'])
 const storageKey = 'xikehui.student.v1'
-const authTokenKey = 'xikehui.auth.token.v1'
+const legacyAuthTokenKey = 'xikehui.auth.token.v1'
 const isHttpOrigin = () => typeof window !== 'undefined' && (window.location.protocol === 'https:' || window.location.protocol === 'http:')
 
-const readAuthToken = () => {
-  try { return localStorage.getItem(authTokenKey) || '' }
-  catch { return '' }
-}
-const writeAuthToken = (token: string) => {
-  try {
-    if (token) localStorage.setItem(authTokenKey, token)
-    else localStorage.removeItem(authTokenKey)
-  } catch { /* ignore */ }
+const clearLegacyAuthToken = () => {
+  try { localStorage.removeItem(legacyAuthTokenKey) }
+  catch { /* ignore */ }
 }
 
-const readState = () => {
-  try { return parseLocal(localStorage.getItem(storageKey), questionIds) }
+const readState = (ids: string[]) => {
+  try { return parseLocal(localStorage.getItem(storageKey), ids) }
   catch { return parseLocal(null, []) }
 }
 
-function mergeStates(local: LocalState, cloudRaw: unknown): LocalState {
-  const cloud = parseLocal(typeof cloudRaw === 'string' ? cloudRaw : JSON.stringify(cloudRaw ?? null), questionIds)
+function mergeStates(local: LocalState, cloudRaw: unknown, ids: string[]): LocalState {
+  const cloud = parseLocal(typeof cloudRaw === 'string' ? cloudRaw : JSON.stringify(cloudRaw ?? null), ids)
   const favorites = Array.from(new Set([...cloud.favorites, ...local.favorites]))
   const basket = Array.from(new Set([...cloud.basket, ...local.basket]))
   const preferences = { ...cloud.preferences, ...local.preferences }
@@ -69,11 +80,18 @@ function go(path: string, params?: Query) {
 function useAppState() {
   const [hash, change] = useState(() => window.location.hash)
   const route = useMemo(() => parseRoute(hash), [hash])
-  const [state, setState] = useState<LocalState>(readState)
+  const [catalog, setCatalog] = useState<Catalog>(initialCatalog)
+  const [catalogLoading, setCatalogLoading] = useState<boolean>(
+    () => typeof window !== 'undefined' && isHttpOrigin() && Boolean(window.__XKH_CATALOG_URL__),
+  )
+  const questionIds = useMemo(() => catalog.questions.map(q => q.id), [catalog.questions])
+  const questionIdsRef = useRef<string[]>(questionIds)
+  questionIdsRef.current = questionIds
+  const [state, setState] = useState<LocalState>(() => readState(initialCatalog.questions.map(q => q.id)))
+  const [memory, setMemory] = useState<StudyMemory>(readStudyMemory)
   const [offlineStorage, warnStorage] = useState(false)
   const [message, setMessage] = useState('')
   const [user, setUserState] = useState<AuthUser | null>(null)
-  const [pdfPass, setPdfPass] = useState('')
   const [authLoaded, setAuthLoaded] = useState(false)
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle')
 
@@ -81,13 +99,12 @@ function useAppState() {
   const syncTimer = useRef<number>(0)
   const current = useRef(state)
   const userRef = useRef<AuthUser | null>(null)
-  const tokenRef = useRef<string>(readAuthToken())
+  const catalogReadyRef = useRef<boolean>(
+    !(typeof window !== 'undefined' && isHttpOrigin() && Boolean(window.__XKH_CATALOG_URL__)),
+  )
+  const pendingSyncRef = useRef<boolean>(false)
 
-  const authHeaders = useCallback((extra: Record<string, string> = {}) => {
-    const h: Record<string, string> = { ...extra }
-    if (tokenRef.current) h.authorization = `Bearer ${tokenRef.current}`
-    return h
-  }, [])
+  const authHeaders = useCallback((extra: Record<string, string> = {}) => ({ ...extra }), [])
 
   const notify = useCallback((value: string) => {
     window.clearTimeout(timer.current)
@@ -136,7 +153,7 @@ function useAppState() {
       }
       const json = (await res.json()) as { state?: unknown }
       if (json.state) {
-        const merged = mergeStates(current.current, json.state)
+        const merged = mergeStates(current.current, json.state, questionIdsRef.current)
         persistLocal(merged)
         await pushCloudState(merged)
       } else {
@@ -147,20 +164,15 @@ function useAppState() {
     }
   }, [authHeaders, persistLocal, pushCloudState])
 
-  const setUser = useCallback((nextUser: AuthUser | null, opts?: { sessionToken?: string; pdfPass?: string }) => {
+  const setUser = useCallback((nextUser: AuthUser | null) => {
     userRef.current = nextUser
     setUserState(nextUser)
     if (nextUser) {
-      if (opts?.sessionToken) {
-        tokenRef.current = opts.sessionToken
-        writeAuthToken(opts.sessionToken)
-      }
-      if (opts?.pdfPass) setPdfPass(opts.pdfPass)
-      void pullAndMergeCloud()
+      if (catalogReadyRef.current) void pullAndMergeCloud()
+      else pendingSyncRef.current = true
     } else {
-      tokenRef.current = ''
-      writeAuthToken('')
-      setPdfPass('')
+      clearLegacyAuthToken()
+      pendingSyncRef.current = false
       setSyncStatus('idle')
     }
   }, [pullAndMergeCloud])
@@ -172,9 +184,7 @@ function useAppState() {
       } catch { /* ignore */ }
     }
     userRef.current = null
-    tokenRef.current = ''
-    writeAuthToken('')
-    setPdfPass('')
+    clearLegacyAuthToken()
     setUserState(null)
     setSyncStatus('idle')
     notify('已退出登录')
@@ -182,6 +192,7 @@ function useAppState() {
 
   useEffect(() => {
     let cancelled = false
+    clearLegacyAuthToken()
     async function initAuth() {
       if (!isHttpOrigin()) {
         setAuthLoaded(true)
@@ -194,19 +205,12 @@ function useAppState() {
           headers: authHeaders(),
         })
         if (!cancelled && res.ok) {
-          const json = (await res.json()) as { user?: AuthUser | null; sessionToken?: string; pdfPass?: string }
+          const json = (await res.json()) as { user?: AuthUser | null }
           if (json.user) {
             userRef.current = json.user
-            if (json.sessionToken) {
-              tokenRef.current = json.sessionToken
-              writeAuthToken(json.sessionToken)
-            }
-            if (json.pdfPass) setPdfPass(json.pdfPass)
             setUserState(json.user)
-            void pullAndMergeCloud()
-          } else if (tokenRef.current) {
-            tokenRef.current = ''
-            writeAuthToken('')
+            if (catalogReadyRef.current) void pullAndMergeCloud()
+            else pendingSyncRef.current = true
           }
         }
       } catch { /* offline or local preview without backend */ }
@@ -219,10 +223,59 @@ function useAppState() {
   }, [authHeaders, pullAndMergeCloud])
 
   useEffect(() => {
+    let cancelled = false
+    const url = typeof window !== 'undefined' ? window.__XKH_CATALOG_URL__ : undefined
+    if (!isHttpOrigin() || !url) {
+      catalogReadyRef.current = true
+      setCatalogLoading(false)
+      if (pendingSyncRef.current && userRef.current) {
+        pendingSyncRef.current = false
+        void pullAndMergeCloud()
+      }
+      return
+    }
+    setCatalogLoading(true)
+    fetch(url, { cache: 'force-cache' })
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        return res.json()
+      })
+      .then((raw) => {
+        if (cancelled) return
+        const full = validateCatalog(raw)
+        const ids = full.questions.map((q) => q.id)
+        questionIdsRef.current = ids
+        setCatalog(full)
+        const fresh = readState(ids)
+        current.current = fresh
+        setState(fresh)
+      })
+      .catch(() => { /* fallback gracefully to inline catalog */ })
+      .finally(() => {
+        if (cancelled) return
+        catalogReadyRef.current = true
+        setCatalogLoading(false)
+        if (pendingSyncRef.current && userRef.current) {
+          pendingSyncRef.current = false
+          void pullAndMergeCloud()
+        }
+      })
+    return () => { cancelled = true }
+  }, [pullAndMergeCloud])
+
+  useEffect(() => {
+    if (route.path === '/library') {
+      try {
+        sessionStorage.setItem('xkh.last.library.hash', window.location.hash || '#/library')
+      } catch { /* ignore */ }
+    }
+  }, [route])
+
+  useEffect(() => {
     function onRoute() { change(window.location.hash) }
     function sync(event: StorageEvent) {
       if (event.key && event.key !== storageKey) return
-      const fresh = readState()
+      const fresh = readState(questionIdsRef.current)
       current.current = fresh
       setState(fresh)
     }
@@ -263,19 +316,81 @@ function useAppState() {
     notify('学习记录已与云端同步')
   }, [pullAndMergeCloud, notify])
 
-  const campusFileHref = useCallback((rawUrl: string) => {
-    if (!pdfPass || !rawUrl.startsWith('./files/campus/')) return rawUrl
-    const hashIdx = rawUrl.indexOf('#')
-    const base = hashIdx === -1 ? rawUrl : rawUrl.slice(0, hashIdx)
-    const hash = hashIdx === -1 ? '' : rawUrl.slice(hashIdx)
-    const sep = base.includes('?') ? '&' : '?'
-    return `${base}${sep}p=${encodeURIComponent(pdfPass)}${hash}`
-  }, [pdfPass])
+  const campusFileHref = useCallback((rawUrl: string) => rawUrl, [])
+
+  const markRecent = useCallback((id: string) => {
+    setMemory((prev) => {
+      if (prev.recentIds[0] === id) return prev
+      const next = recordRecentMaterial(prev, id, 12)
+      writeStudyMemory(next)
+      return next
+    })
+  }, [])
+
+  const toggleDone = useCallback((id: string) => {
+    setMemory((prev) => {
+      const next = toggleDoneMaterial(prev, id)
+      writeStudyMemory(next)
+      return next
+    })
+  }, [])
+
+  const toggleMistake = useCallback((id: string) => {
+    setMemory((prev) => {
+      const next = toggleMistakeItem(prev, id)
+      writeStudyMemory(next)
+      return next
+    })
+  }, [])
+
+  const addMistake = useCallback((id: string) => {
+    setMemory((prev) => {
+      const next = addMistakeItem(prev, id)
+      if (next !== prev) writeStudyMemory(next)
+      return next
+    })
+  }, [])
+
+  const removeMistake = useCallback((id: string) => {
+    setMemory((prev) => {
+      const next = removeMistakeItem(prev, id)
+      if (next !== prev) writeStudyMemory(next)
+      return next
+    })
+  }, [])
+
+  const clearMistakes = useCallback(() => {
+    setMemory((prev) => {
+      const next = clearAllMistakes(prev)
+      if (next !== prev) writeStudyMemory(next)
+      return next
+    })
+  }, [])
+
+  const setSepia = useCallback((enabled: boolean) => {
+    setMemory((prev) => {
+      const next = setSepiaMode(prev, enabled)
+      if (next !== prev) writeStudyMemory(next)
+      return next
+    })
+  }, [])
 
   const site = useMemo(() => ({
     ...route,
     ...state,
     catalog,
+    catalogLoading,
+    recentIds: memory.recentIds,
+    doneIds: memory.doneIds,
+    mistakeIds: memory.mistakeIds,
+    sepia: memory.sepia,
+    markRecent,
+    toggleDone,
+    toggleMistake,
+    addMistake,
+    removeMistake,
+    clearMistakes,
+    setSepia,
     notify,
     go,
     setPreference,
@@ -296,13 +411,13 @@ function useAppState() {
       }
     },
     toggleFavorite: (id: string) => {
-      if (questionIds.includes(id)) save({ favorites: toggleId(current.current.favorites, id) })
+      if (questionIdsRef.current.includes(id)) save({ favorites: toggleId(current.current.favorites, id) })
     },
     toggleBasket: (id: string) => {
-      if (questionIds.includes(id)) save({ basket: toggleId(current.current.basket, id) })
+      if (questionIdsRef.current.includes(id)) save({ basket: toggleId(current.current.basket, id) })
     },
     clearBasket: () => save({ basket: [] }),
-  }), [route, state, notify, setPreference, save, user, authLoaded, syncStatus, authHeaders, campusFileHref, setUser, syncNow, logout])
+  }), [route, state, catalog, catalogLoading, memory, markRecent, toggleDone, toggleMistake, addMistake, removeMistake, clearMistakes, setSepia, notify, setPreference, save, user, authLoaded, syncStatus, authHeaders, campusFileHref, setUser, syncNow, logout])
 
   return { site, message, offlineStorage }
 }

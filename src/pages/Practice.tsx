@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
+  BookOpen,
   ChevronDown,
   ChevronUp,
   SlidersHorizontal,
@@ -8,9 +9,30 @@ import {
 } from 'lucide-react';
 import { Empty, Page, SearchBox, href, useSite } from '../core/Site';
 import { courseTerms, matchesSearchTokens } from '../core/search';
+import { hasRealAnswer } from '../core/studyMemory';
+import { groupTopicsByModule } from '../core/taxonomy';
 import { PaperQuestionCard } from './PaperQuestionCard';
 import { DEFAULT_QUESTION_KINDS, PaperSubnav } from './PaperSubnav';
 import './practice.css';
+
+const PAGE_SIZE = 20;
+
+function parsePageParam(raw: string | undefined): number {
+  const n = Number.parseInt(raw || '1', 10);
+  return Number.isFinite(n) && n >= 1 ? n : 1;
+}
+
+function buildPageNumbers(current: number, total: number): Array<number | 'ellipsis'> {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages: Array<number | 'ellipsis'> = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push('ellipsis');
+  for (let i = start; i <= end; i += 1) pages.push(i);
+  if (end < total - 1) pages.push('ellipsis');
+  pages.push(total);
+  return pages;
+}
 
 type SourceFilter = '' | '真题' | '练习题';
 
@@ -32,6 +54,8 @@ export default function Practice(): ReactNode {
   } = useSite();
 
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [topicQuery, setTopicQuery] = useState('');
+  const [openModules, setOpenModules] = useState<Set<string>>(() => new Set());
 
   const queryText = (params.q ?? '').trim();
   const activeCourse = params.course ?? '';
@@ -39,6 +63,7 @@ export default function Practice(): ReactNode {
   const activeSource = normalizeSource(params.source);
   const activeKind = params.kind ?? '';
   const activeTopic = params.topic ?? '';
+  const hasAnsOnly = params.hasAns === '1';
 
   const courseNameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -127,13 +152,83 @@ export default function Practice(): ReactNode {
     }));
   }, [catalog.questions, scopeQuestions, activeKind, activeTopic]);
 
+  const topicModules = useMemo(() => {
+    const q = topicQuery.trim().normalize('NFKC').toLowerCase();
+    const filtered = q
+      ? topicOptions.filter((t) => t.label.normalize('NFKC').toLowerCase().includes(q))
+      : topicOptions;
+    return groupTopicsByModule(filtered);
+  }, [topicOptions, topicQuery]);
+
+  const linkedLibrary = useMemo(() => {
+    if (!activeCourse && !activeTopic) return null;
+    const matched = catalog.materials.filter((m) => {
+      if (activeCourse && m.courseId !== activeCourse) return false;
+      if (activeTopic) {
+        const hay = [m.title, ...(m.topics ?? [])].join(' ');
+        if (!hay.includes(activeTopic)) return false;
+      }
+      return true;
+    });
+    if (matched.length > 0) {
+      return {
+        count: matched.length,
+        url: href('/library', {
+          course: activeCourse || undefined,
+          q: activeTopic || undefined,
+        }),
+      };
+    }
+    if (activeCourse) {
+      const cCount = catalog.materials.filter((m) => m.courseId === activeCourse).length;
+      if (cCount > 0) {
+        return {
+          count: cCount,
+          url: href('/library', { course: activeCourse }),
+        };
+      }
+    }
+    return null;
+  }, [catalog.materials, activeCourse, activeTopic]);
+
+  function toggleModule(modName: string): void {
+    setOpenModules((prev) => {
+      const next = new Set(prev);
+      if (next.has(modName)) next.delete(modName);
+      else next.add(modName);
+      return next;
+    });
+  }
+
+  const realAnsCount = useMemo(() => {
+    return scopeQuestions.filter((q) => {
+      if (activeKind && q.kind !== activeKind) return false;
+      if (activeTopic && !q.topics.includes(activeTopic)) return false;
+      return hasRealAnswer(q);
+    }).length;
+  }, [scopeQuestions, activeKind, activeTopic]);
+
   const filteredQuestions = useMemo(() => {
     return scopeQuestions.filter((q) => {
       if (activeKind && q.kind !== activeKind) return false;
       if (activeTopic && !q.topics.includes(activeTopic)) return false;
+      if (hasAnsOnly && !hasRealAnswer(q)) return false;
       return true;
     });
-  }, [scopeQuestions, activeKind, activeTopic]);
+  }, [scopeQuestions, activeKind, activeTopic, hasAnsOnly]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / PAGE_SIZE));
+  const currentPage = Math.min(parsePageParam(params.page), totalPages);
+  const pagedQuestions = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredQuestions.slice(start, start + PAGE_SIZE);
+  }, [filteredQuestions, currentPage]);
+
+  const goToPage = (nextPage: number): void => {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    update({ page: clamped <= 1 ? undefined : String(clamped) });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const activeFilterCount =
     (activeMaterial ? 1 : 0) +
@@ -141,7 +236,8 @@ export default function Practice(): ReactNode {
     (activeCourse ? 1 : 0) +
     (activeSource ? 1 : 0) +
     (activeKind ? 1 : 0) +
-    (activeTopic ? 1 : 0);
+    (activeTopic ? 1 : 0) +
+    (hasAnsOnly ? 1 : 0);
 
   const sidebarFilterCount = (activeKind ? 1 : 0) + (activeTopic ? 1 : 0);
 
@@ -153,6 +249,8 @@ export default function Practice(): ReactNode {
       source: undefined,
       kind: undefined,
       topic: undefined,
+      hasAns: undefined,
+      page: undefined,
     });
   }
 
@@ -161,6 +259,7 @@ export default function Practice(): ReactNode {
       material: undefined,
       course: courseId,
       topic: undefined,
+      page: undefined,
     });
   }
 
@@ -168,18 +267,21 @@ export default function Practice(): ReactNode {
     update({
       material: undefined,
       source: nextSource || undefined,
+      page: undefined,
     });
   }
 
   function handleSelectKind(nextKind: string | undefined): void {
     update({
       kind: nextKind === activeKind ? undefined : nextKind,
+      page: undefined,
     });
   }
 
   function handleSelectTopic(nextTopic: string | undefined): void {
     update({
       topic: nextTopic === activeTopic ? undefined : nextTopic,
+      page: undefined,
     });
   }
 
@@ -297,18 +399,26 @@ export default function Practice(): ReactNode {
         </div>
 
         <div className="a3-layout">
+          {mobileFilterOpen && (
+            <div
+              className="a3-drawer-backdrop"
+              aria-hidden="true"
+              onClick={() => setMobileFilterOpen(false)}
+            />
+          )}
           <aside
             id="a3-practice-sidebar"
-            className={`sidebar a3-sidebar${mobileFilterOpen ? '' : ' a3-sidebar-collapsed'}`}
+            className={`sidebar a3-sidebar${mobileFilterOpen ? ' a3-sidebar-open' : ' a3-sidebar-collapsed'}`}
             aria-label="题型与知识点筛选"
           >
+            <div className="a3-drawer-scroll">
             <div className="a3-side-head">
               <h2 className="a3-side-title">筛选条件</h2>
               {sidebarFilterCount > 0 ? (
                 <button
                   type="button"
                   className="text-link a3-clear-link"
-                  onClick={() => update({ kind: undefined, topic: undefined })}
+                  onClick={() => update({ kind: undefined, topic: undefined, page: undefined })}
                 >
                   重置
                 </button>
@@ -359,32 +469,72 @@ export default function Practice(): ReactNode {
             <div className="a3-side-divider" />
 
             <div className="a3-side-section">
-              <span className="a3-side-label">知识点</span>
+              <span className="a3-side-label">知识点（按模块）</span>
               {topicOptions.length > 0 ? (
-                <div className="a3-topic-chips">
-                  <button
-                    type="button"
-                    className={`a3-topic-chip${!activeTopic ? ' active' : ''}`}
-                    aria-pressed={!activeTopic}
-                    onClick={() => update({ topic: undefined })}
-                  >
-                    全部知识点
-                  </button>
-                  {topicOptions.map((item) => {
-                    const isActive = activeTopic === item.label;
-                    return (
-                      <button
-                        key={item.label}
-                        type="button"
-                        className={`a3-topic-chip${isActive ? ' active' : ''}`}
-                        aria-pressed={isActive}
-                        onClick={() => handleSelectTopic(item.label)}
-                      >
-                        <span>{item.label}</span>
-                        <span className="a3-filter-count">{item.count}</span>
-                      </button>
-                    );
-                  })}
+                <div className="a3-module-wrap">
+                  <input
+                    type="search"
+                    className="a3-mini-input"
+                    value={topicQuery}
+                    onChange={(e) => setTopicQuery(e.target.value)}
+                    placeholder="筛考点名称..."
+                    aria-label="筛选考点"
+                  />
+                  <div className="a3-topic-chips">
+                    <button
+                      type="button"
+                      className={`a3-topic-chip${!activeTopic ? ' active' : ''}`}
+                      aria-pressed={!activeTopic}
+                      onClick={() => update({ topic: undefined })}
+                    >
+                      全部知识点
+                    </button>
+                  </div>
+                  <div className="a3-module-list">
+                    {topicModules.map((mod, idx) => {
+                      const hasSelected = mod.items.some((i) => i.label === activeTopic);
+                      const isExpanded =
+                        Boolean(topicQuery.trim()) ||
+                        hasSelected ||
+                        openModules.has(mod.module) ||
+                        (openModules.size === 0 && idx < 2);
+                      return (
+                        <div key={mod.module} className="a3-module-group">
+                          <button
+                            type="button"
+                            className="a3-module-head"
+                            aria-expanded={isExpanded}
+                            onClick={() => toggleModule(mod.module)}
+                          >
+                            <span className="a3-module-name">{mod.module}</span>
+                            <span className="a3-module-meta">
+                              <span>{mod.items.length}</span>
+                              {isExpanded ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
+                            </span>
+                          </button>
+                          {isExpanded && (
+                            <div className="a3-topic-chips a3-module-body">
+                              {mod.items.map((item) => {
+                                const isActive = activeTopic === item.label;
+                                return (
+                                  <button
+                                    key={item.label}
+                                    type="button"
+                                    className={`a3-topic-chip${isActive ? ' active' : ''}`}
+                                    aria-pressed={isActive}
+                                    onClick={() => handleSelectTopic(item.label)}
+                                  >
+                                    <span>{item.label}</span>
+                                    <span className="a3-filter-count">{item.count}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               ) : (
                 <>
@@ -421,6 +571,23 @@ export default function Practice(): ReactNode {
                 去手动挑题
               </a>
             </div>
+            </div>
+            <div className="a3-drawer-foot">
+              <button
+                type="button"
+                className="btn"
+                onClick={clearAllFilters}
+              >
+                重置
+              </button>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => setMobileFilterOpen(false)}
+              >
+                查看 {filteredQuestions.length} 道题
+              </button>
+            </div>
           </aside>
 
           <section className="a3-main" aria-label="题目列表">
@@ -437,6 +604,20 @@ export default function Practice(): ReactNode {
                     </>
                   )}
                 </span>
+                <label className="a3-has-ans-toggle">
+                  <input
+                    type="checkbox"
+                    checked={hasAnsOnly}
+                    onChange={(e) => update({ hasAns: e.target.checked ? '1' : undefined, page: undefined })}
+                  />
+                  <span>仅看有标准答案（{realAnsCount}）</span>
+                </label>
+                {linkedLibrary ? (
+                  <a className="text-link a3-link-library" href={linkedLibrary.url}>
+                    <BookOpen size={13} aria-hidden="true" />
+                    <span>看相关资料/真题（{linkedLibrary.count} 份）</span>
+                  </a>
+                ) : null}
               </div>
 
               {activeFilterCount > 0 ? (
@@ -516,12 +697,13 @@ export default function Practice(): ReactNode {
             </div>
 
             {filteredQuestions.length > 0 ? (
+              <>
               <div className="a3-question-list">
-                {filteredQuestions.map((question, index) => (
+                {pagedQuestions.map((question, index) => (
                   <PaperQuestionCard
                     key={question.id}
                     question={question}
-                    index={index}
+                    index={(currentPage - 1) * PAGE_SIZE + index}
                     courseName={courseNameMap.get(question.courseId)}
                     material={materialMap.get(question.materialId)}
                     inBasket={basketSet.has(question.id)}
@@ -532,6 +714,47 @@ export default function Practice(): ReactNode {
                   />
                 ))}
               </div>
+              {totalPages > 1 && (
+                <nav className="a3-pagination" aria-label="题库分页">
+                  <button
+                    type="button"
+                    className="btn a3-page-btn"
+                    disabled={currentPage <= 1}
+                    onClick={() => goToPage(currentPage - 1)}
+                  >
+                    上一页
+                  </button>
+                  <div className="a3-page-nums">
+                    {buildPageNumbers(currentPage, totalPages).map((entry, idx) =>
+                      entry === 'ellipsis' ? (
+                        <span key={`el-${idx}`} className="a3-page-ellipsis" aria-hidden="true">…</span>
+                      ) : (
+                        <button
+                          key={entry}
+                          type="button"
+                          className={`a3-page-num${entry === currentPage ? ' active' : ''}`}
+                          aria-current={entry === currentPage ? 'page' : undefined}
+                          onClick={() => goToPage(entry)}
+                        >
+                          {entry}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn a3-page-btn"
+                    disabled={currentPage >= totalPages}
+                    onClick={() => goToPage(currentPage + 1)}
+                  >
+                    下一页
+                  </button>
+                  <span className="a3-page-info">
+                    第 {currentPage} / {totalPages} 页
+                  </span>
+                </nav>
+              )}
+              </>
             ) : (
               <div className="panel a3-empty-panel">
                 <Empty

@@ -1,5 +1,12 @@
 # 近期交接
 
+## 2026-12-31 · SWUST-05 & SEC-01 生产版本同步（含 AG-05、SWUST-01~05）
+
+- **基线与分支**　基线 `fix/mvp-02-classic@b958dd9`（`origin/dev/phase-01` 基线 `1a86720`），分支 `feat/ag-courses-alterjoy`。详见完整导读 [SWUST-05-production-sync.md](results/SWUST-05-production-sync.md)。
+- **核心变化**　同步 2026-12-29 至 2026-12-31 已上线 `xikehui.net` 的全部前端代码与公开网课目录：① **AG-05** 56 项精选网课与工具（`catalog.json` 仅更新公开 `videos`）；② **SWUST-01/02** 私有 R2 资料扩容至 874 份 / 269 门课（原件不进 Git）；③ **SWUST-03** 13 规范学科大类、`subCategory`/`topics`、88 组简称与双向联动；④ **SWUST-04** 题库扩容、121 份真题答案配对、站内 `#/reader` 对照阅读器、免登录学习记忆与异步目录瘦身；⑤ **SEC-01** 移除 `localStorage` 明文 token 与 Bearer 回退、增加 `isSameOriginPdf()` 同源校验（并附后端安全脱敏契约）；⑥ **SWUST-05** 题库清洗至 802 道、资料库/题库分页与「仅看有标准答案」、PDF.js + 168 中文 CMap 阅读器与 iframe 降级、移动端 48px 顶栏/悬浮切换与 76vh 筛选抽屉、「考前速刷」互动答题与错题本闭环、修复 `QuickPaper` 异步草稿与云同步竞态。
+- **验证**　`npm test` 26/26、`npx tsc --noEmit` 0 错、`npm run build` 通过；线上 `xikehui.net` 双端无头浏览器实测通过（PDF.js 2/2 canvas 渲染正常、0 CSP 报错、0 站点报错）。
+- **未完成与接手**　待团队复核本分支并决定合入 `dev/phase-01`；真机微信/iOS 触控与线上真实发信登录待验；Cloudflare 控制台 4 项安全开关待管理员手动开启；第 3 批体验优化待排期。
+
 ## 2026-12-29 · MVP-02 恢复原版设计
 
 当前正式站采用 [原版前端与免费真题目录](MVP-02.md)，取代 #28 的精简前端。保留已有公开 PDF 与基础组卷。独立分支 fix/mvp-02-classic。请勿用旧包覆盖正式站。

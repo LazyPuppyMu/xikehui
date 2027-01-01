@@ -16,8 +16,14 @@ import {
 } from 'lucide-react'
 import { Empty, Page, SearchBox, href, useSite } from '../core/Site'
 import { courseTerms, matchesSearchTokens } from '../core/search'
+import { hasRealAnswer } from '../core/studyMemory'
 import { StudyAnswer } from './StudyAnswer'
 import './study.css'
+
+function extractChoiceLetter(answer: string): string | null {
+  const m = /^[（(\s]*([A-D])(?:[\s.、）)\]]|$)/i.exec(answer.trim())
+  return m ? m[1].toUpperCase() : null
+}
 
 type SourceOption = 'all' | '真题' | '练习题'
 type CountOption = '5' | '10' | '20'
@@ -84,6 +90,9 @@ export default function Review() {
     toggleFavorite,
     basket,
     toggleBasket,
+    mistakeIds,
+    addMistake,
+    removeMistake,
     preferences,
     setPreference,
   } = useSite()
@@ -92,6 +101,8 @@ export default function Review() {
   const [shuffleSeed, setShuffleSeed] = useState(1)
   const [revealedIds, setRevealedIds] = useState<string[]>([])
   const [mobileConfigOpen, setMobileConfigOpen] = useState(true)
+  const [userAnswers, setUserAnswers] = useState<Record<string, string>>({})
+  const [selfRated, setSelfRated] = useState<Record<string, 'mastered' | 'mistake'>>({})
 
   const courseMap = useMemo(() => {
     const map = new Map<string, string>()
@@ -100,6 +111,16 @@ export default function Review() {
     }
     return map
   }, [catalog.courses])
+
+  const materialMap = useMemo(() => {
+    const map = new Map<string, (typeof catalog.materials)[number]>()
+    for (const m of catalog.materials) {
+      map.set(m.id, m)
+    }
+    return map
+  }, [catalog.materials])
+
+  const mistakeSet = useMemo(() => new Set(mistakeIds), [mistakeIds])
 
   const selectedCourse = useMemo(() => {
     const raw = params.course ?? preferences[PREF_COURSE] ?? ''
@@ -245,6 +266,55 @@ export default function Review() {
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     )
   }
+
+  const handleSelectChoice = (q: (typeof catalog.questions)[number], letter: string) => {
+    setUserAnswers((prev) => ({ ...prev, [q.id]: letter }))
+    if (hasRealAnswer(q)) {
+      const correct = extractChoiceLetter(q.answer)
+      setRevealedIds((prev) => (prev.includes(q.id) ? prev : [...prev, q.id]))
+      if (correct) {
+        if (letter === correct) {
+          setSelfRated((prev) => ({ ...prev, [q.id]: 'mastered' }))
+        } else {
+          setSelfRated((prev) => ({ ...prev, [q.id]: 'mistake' }))
+          addMistake(q.id)
+          notify('答错了，已自动记入学习库「错题本」')
+        }
+      }
+    }
+  }
+
+  const handleRateQuestion = (qId: string, status: 'mastered' | 'mistake') => {
+    setSelfRated((prev) => ({ ...prev, [qId]: status }))
+    if (status === 'mistake') {
+      addMistake(qId)
+      notify('已记入学习库「错题本」')
+    } else {
+      if (mistakeSet.has(qId)) {
+        removeMistake(qId)
+      }
+      notify('已标记为掌握')
+    }
+  }
+
+  const sessionStats = useMemo(() => {
+    let answered = 0
+    let correct = 0
+    let mistakes = 0
+    for (const q of previewQuestions) {
+      const chosen = userAnswers[q.id]
+      const rated = selfRated[q.id]
+      if (chosen || rated) answered += 1
+      if (chosen && hasRealAnswer(q)) {
+        const expected = extractChoiceLetter(q.answer)
+        if (expected && chosen === expected) correct += 1
+      } else if (rated === 'mastered') {
+        correct += 1
+      }
+      if (mistakeSet.has(q.id)) mistakes += 1
+    }
+    return { answered, correct, mistakes, total: previewQuestions.length }
+  }, [previewQuestions, userAnswers, selfRated, mistakeSet])
 
   const practiceQuery = {
     course: selectedCourse || undefined,
@@ -511,28 +581,33 @@ export default function Review() {
                   </div>
                 </div>
 
-                <div className="study-notice">
+                <div className="study-notice study-progress-bar">
                   <span className="study-notice-text">
                     {selectedOrder === 'random' ? (
-                      <>
-                        <Shuffle size={15} className="study-inline-icon" aria-hidden="true" />
-                        已按随机方式抽取 {previewQuestions.length} 题，在线作答判分暂未开放
-                      </>
+                      <Shuffle size={15} className="study-inline-icon" aria-hidden="true" />
                     ) : (
-                      <>
-                        <ListOrdered size={15} className="study-inline-icon" aria-hidden="true" />
-                        已按顺序展示前 {previewQuestions.length} 题，在线作答判分暂未开放
-                      </>
+                      <ListOrdered size={15} className="study-inline-icon" aria-hidden="true" />
                     )}
+                    本组进度：已答 <strong>{sessionStats.answered} / {sessionStats.total}</strong>
+                    {' · '}答对/掌握 <strong>{sessionStats.correct}</strong>
+                    {' · '}错题本 <strong>{mistakeIds.length}</strong>
                   </span>
                   <div className="study-panel-actions">
+                    <a className="btn" href={href('/vault', { tab: 'mistakes' })}>
+                      看错题本（{mistakeIds.length}）
+                    </a>
                     {selectedOrder === 'random' && matchedQuestions.length > 1 ? (
                       <button
                         type="button"
                         className="btn"
-                        onClick={() => setShuffleSeed((s) => s + 1)}
+                        onClick={() => {
+                          setUserAnswers({})
+                          setSelfRated({})
+                          setRevealedIds([])
+                          setShuffleSeed((s) => s + 1)
+                        }}
                       >
-                        换一批预览
+                        换一批
                       </button>
                     ) : null}
                     <a className="btn primary" href={href('/practice', practiceQuery)}>
@@ -546,7 +621,25 @@ export default function Review() {
                     const isFav = favoriteSet.has(q.id)
                     const inBasket = basketSet.has(q.id)
                     const isRevealed = revealedSet.has(q.id)
+                    const isMistake = mistakeSet.has(q.id)
                     const cName = courseMap.get(q.courseId)
+                    const mat = materialMap.get(q.materialId)
+                    const hasStdAns = hasRealAnswer(q)
+                    const expectedLetter = hasStdAns ? extractChoiceLetter(q.answer) : null
+                    const picked = userAnswers[q.id]
+                    const rated = selfRated[q.id]
+                    const isInSitePdf = Boolean(
+                      mat && (mat.url.startsWith('./files/papers/') || mat.url.startsWith('./files/study/')),
+                    )
+                    const sourceUrl = mat
+                      ? isInSitePdf
+                        ? href('/reader', {
+                            id: mat.id,
+                            page: q.page > 0 ? String(q.page) : undefined,
+                            split: mat.answerMaterialId ? '1' : undefined,
+                          })
+                        : `${mat.url}#page=${q.page || 1}`
+                      : ''
 
                     return (
                       <article key={q.id} className="study-q-item">
@@ -556,17 +649,41 @@ export default function Review() {
                             {cName ? <span className="study-badge">{cName}</span> : null}
                             {q.kind ? <span className="study-badge">{q.kind}</span> : null}
                             <span className="study-badge study-badge-blue">{q.source}</span>
+                            {isMistake ? <span className="study-badge study-badge-mistake">在错题本</span> : null}
                           </div>
                         </div>
 
                         <p className="study-q-stem">{q.stem}</p>
 
                         {q.choices.length > 0 ? (
-                          <ol className="study-q-choices" type="A">
-                            {q.choices.map((choice, cIdx) => (
-                              <li key={`${q.id}-c-${cIdx}`}>{choice}</li>
-                            ))}
-                          </ol>
+                          <div className="study-choice-grid" role="group" aria-label={`第 ${idx + 1} 题选项`}>
+                            {q.choices.map((choice, cIdx) => {
+                              const letter = String.fromCharCode(65 + cIdx)
+                              const isPicked = picked === letter
+                              const isRight = Boolean(picked && expectedLetter && letter === expectedLetter)
+                              const isWrong = Boolean(picked && expectedLetter && isPicked && letter !== expectedLetter)
+                              const cls = [
+                                'study-choice-btn',
+                                isPicked ? 'is-picked' : '',
+                                isRight ? 'is-right' : '',
+                                isWrong ? 'is-wrong' : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' ')
+                              return (
+                                <button
+                                  key={`${q.id}-c-${cIdx}`}
+                                  type="button"
+                                  className={cls}
+                                  aria-pressed={isPicked}
+                                  onClick={() => handleSelectChoice(q, letter)}
+                                >
+                                  <span className="study-choice-letter">{letter}</span>
+                                  <span className="study-choice-text">{choice}</span>
+                                </button>
+                              )
+                            })}
+                          </div>
                         ) : null}
 
                         {q.topics.length > 0 ? (
@@ -597,12 +714,40 @@ export default function Review() {
                                 ) : (
                                   <Eye size={14} aria-hidden="true" />
                                 )}
-                                <span>{isRevealed ? '收起参考答案' : '查看参考答案'}</span>
+                                <span>{isRevealed ? '收起答案' : hasStdAns ? '看答案与解析' : '查看提示'}</span>
                               </button>
                             ) : null}
+
+                            <button
+                              type="button"
+                              className={`study-inline-btn${rated === 'mastered' ? ' is-mastered' : ''}`}
+                              onClick={() => handleRateQuestion(q.id, 'mastered')}
+                            >
+                              <Check size={14} aria-hidden="true" />
+                              <span>我已掌握</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              className={`study-inline-btn${isMistake ? ' is-mistake-active' : ''}`}
+                              onClick={() => handleRateQuestion(q.id, isMistake ? 'mastered' : 'mistake')}
+                            >
+                              <RotateCcw size={14} aria-hidden="true" />
+                              <span>{isMistake ? '移出错题' : '记入错题本'}</span>
+                            </button>
                           </div>
 
                           <div className="study-panel-actions">
+                            {mat && sourceUrl ? (
+                              <a
+                                className="study-inline-btn"
+                                href={sourceUrl}
+                                {...(!isInSitePdf ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                              >
+                                <BookOpen size={14} aria-hidden="true" />
+                                <span>原卷{q.page > 0 ? `第${q.page}页` : ''}</span>
+                              </a>
+                            ) : null}
                             <button
                               type="button"
                               className={`study-inline-btn${isFav ? ' active' : ''}`}

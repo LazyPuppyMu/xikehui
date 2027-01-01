@@ -2,13 +2,18 @@ export interface Course { id: string; name: string; group: string }
 export interface Material {
   id: string; title: string; courseId: string; year: number; category: string
   pages: number; hasAnswer: boolean; date: string; downloads: number; url: string
+  subCategory?: string; topics?: string[]; answerMaterialId?: string
 }
 export interface Question {
   id: string; stem: string; courseId: string; kind: string; source: '真题' | '练习题'
   topics: string[]; choices: string[]; answer: string; explanation: string
   materialId: string; page: number
 }
-export interface Video { id: string; title: string; courseId: string; teacher: string; url: string }
+export type VideoKind = 'course' | 'tool' | 'ai'
+export interface Video {
+  id: string; title: string; courseId?: string; teacher: string; url: string
+  subject?: string; group?: string; platform?: string; stage?: string; description?: string; kind?: VideoKind
+}
 export interface Catalog {
   schemaVersion: 1; courses: Course[]; materials: Material[]; questions: Question[]; videos: Video[]
 }
@@ -46,9 +51,9 @@ export function validateCatalog(raw: unknown): Catalog {
   const courseIds = new Set<string>()
   const sources = new Map<string, { courseId:string; pages:number }>()
   const fields = {
-    courses:'id name group', materials:'id title courseId year category pages hasAnswer date downloads url',
+    courses:'id name group', materials:'id title courseId year category pages hasAnswer date downloads url subCategory topics answerMaterialId',
     questions:'id stem courseId kind source topics choices answer explanation materialId page',
-    videos:'id title courseId teacher url',
+    videos:'id title courseId teacher url subject group platform stage description kind',
   }
   for (const table of tables) {
     const items = raw[table]
@@ -66,6 +71,22 @@ export function validateCatalog(raw: unknown): Catalog {
         courseIds.add(item.id)
         continue
       }
+      if (table === 'videos') {
+        if (item.courseId !== undefined) {
+          check(text(item.courseId) && courseIds.has(item.courseId), where + ' 课程不存在')
+        } else {
+          check(text(item.subject) && text(item.group), where + ' 缺少学科或分组信息')
+        }
+        check(validResourceUrl(item.url) && text(item.title), where + ' 检查标题和链接')
+        check(typeof item.teacher === 'string', where + ' 教师字段需为字符串')
+        if (item.subject !== undefined) check(text(item.subject), where + ' 学科字段无效')
+        if (item.group !== undefined) check(text(item.group), where + ' 分组字段无效')
+        if (item.platform !== undefined) check(text(item.platform), where + ' 平台字段无效')
+        if (item.stage !== undefined) check(text(item.stage), where + ' 标签字段无效')
+        if (item.description !== undefined) check(typeof item.description === 'string', where + ' 简介字段需为字符串')
+        if (item.kind !== undefined) check(item.kind === 'course' || item.kind === 'tool' || item.kind === 'ai', where + ' 网课类型无效')
+        continue
+      }
       check(text(item.courseId) && courseIds.has(item.courseId), where + ' 课程不存在')
       if (table === 'questions') {
         const source = text(item.materialId) && sources.get(item.materialId)
@@ -77,16 +98,22 @@ export function validateCatalog(raw: unknown): Catalog {
         continue
       }
       check(validResourceUrl(item.url) && text(item.title), where + ' 检查标题和链接')
-      if (table === 'videos') {
-        check(typeof item.teacher === 'string', where + ' 教师字段需为字符串')
-        continue
-      }
       const undated = item.year === 0 && item.category !== '真题'
       check((undated || (positive(item.year) && item.year >= 1900 && item.year <= 9999)) && validDate(item.date), where + ' 检查年份或日期')
       check(positive(item.pages) && (item.downloads === 0 || positive(item.downloads)), where + ' 检查页数或下载量')
       check(typeof item.hasAnswer === 'boolean' && text(item.category) &&
         ['真题','教材','练习题','复习资料','其他资料'].includes(item.category), where + ' 检查资料类别和答案标记')
+      if (item.subCategory !== undefined) check(text(item.subCategory), where + ' 细分子类无效')
+      if (item.topics !== undefined) check(strings(item.topics), where + ' 知识点标签无效')
+      if (item.answerMaterialId !== undefined) check(text(item.answerMaterialId), where + ' 配套答案编号无效')
       sources.set(item.id, {courseId:item.courseId, pages:item.pages})
+    }
+    if (table === 'materials') {
+      for (const [index, item] of items.entries()) {
+        if (record(item) && item.answerMaterialId !== undefined) {
+          check(sources.has(item.answerMaterialId as string), `materials[${index}] 配套答案不存在`)
+        }
+      }
     }
   }
   return raw as unknown as Catalog

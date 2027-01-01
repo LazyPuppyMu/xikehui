@@ -4,6 +4,7 @@ import { viewTitle, type RoutePath } from './core/routes'
 import { Footer } from './shell/Chrome'
 import Home from './pages/Home'
 import Library from './pages/Library'
+import Reader from './pages/Reader'
 import Practice from './pages/Practice'
 import Compose from './pages/Compose'
 import Review from './pages/Review'
@@ -20,7 +21,7 @@ function NotFound() {
 }
 
 const views: Record<RoutePath, ComponentType> = {
-  '/': Home, '/library': Library, '/practice': Practice, '/compose': Compose,
+  '/': Home, '/library': Library, '/reader': Reader, '/practice': Practice, '/compose': Compose,
   '/review': Review, '/knowledge': Review, '/courses': Courses, '/vault': Vault,
   '/agent': Support, '/connect/mcp': Support, '/connect/mcp/manage': Support,
   '/me': Support, '/login': Support, '/register': Support, '/reset': Support,

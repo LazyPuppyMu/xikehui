@@ -238,6 +238,9 @@ export default function Vault() {
     toggleFavorite,
     basket,
     toggleBasket,
+    mistakeIds,
+    removeMistake,
+    clearMistakes,
     preferences,
     setPreference,
   } = useSite()
@@ -245,6 +248,8 @@ export default function Vault() {
   const activeTab = normalizeTab(params.tab)
 
   const [favCourseFilter, setFavCourseFilter] = useState('')
+  const [mistakeCourseFilter, setMistakeCourseFilter] = useState('')
+  const [confirmClearMistakes, setConfirmClearMistakes] = useState(false)
   const [revealedIds, setRevealedIds] = useState<string[]>([])
 
   const notes = useMemo(() => parseNotes(preferences[PREF_NOTES]), [preferences])
@@ -275,6 +280,43 @@ export default function Vault() {
     const map = new Map(catalog.questions.map((q) => [q.id, q]))
     return map
   }, [catalog.questions])
+
+  const materialMap = useMemo(() => {
+    const map = new Map(catalog.materials.map((m) => [m.id, m]))
+    return map
+  }, [catalog.materials])
+
+  const mistakeQuestions = useMemo(
+    () =>
+      mistakeIds.flatMap((id) => {
+        const q = questionMap.get(id)
+        return q ? [q] : []
+      }),
+    [mistakeIds, questionMap],
+  )
+
+  const mistakeCourses = useMemo(() => {
+    const seen = new Set<string>()
+    const list: { id: string; name: string }[] = []
+    for (const q of mistakeQuestions) {
+      if (!seen.has(q.courseId)) {
+        seen.add(q.courseId)
+        const name = courseMap.get(q.courseId)
+        if (name) list.push({ id: q.courseId, name })
+      }
+    }
+    return list
+  }, [mistakeQuestions, courseMap])
+
+  const effectiveMistakeCourse = useMemo(() => {
+    if (!mistakeCourseFilter) return ''
+    return mistakeCourses.some((c) => c.id === mistakeCourseFilter) ? mistakeCourseFilter : ''
+  }, [mistakeCourseFilter, mistakeCourses])
+
+  const filteredMistakes = useMemo(() => {
+    if (!effectiveMistakeCourse) return mistakeQuestions
+    return mistakeQuestions.filter((q) => q.courseId === effectiveMistakeCourse)
+  }, [mistakeQuestions, effectiveMistakeCourse])
 
   const basketSet = useMemo(() => new Set(basket), [basket])
   const revealedSet = useMemo(() => new Set(revealedIds), [revealedIds])
@@ -573,6 +615,7 @@ export default function Vault() {
   }
 
   const tabCountLabel = (id: VaultTab): string | null => {
+    if (id === 'mistakes' && mistakeQuestions.length > 0) return String(mistakeQuestions.length)
     if (id === 'favorites' && favorites.length > 0) return String(favorites.length)
     if (id === 'knowledge' && notes.length > 0) return String(notes.length)
     return null
@@ -624,26 +667,208 @@ export default function Vault() {
                     <RotateCcw size={18} aria-hidden="true" />
                     <span>错题本</span>
                   </h2>
-                  <p className="study-panel-desc">在线作答暂未开放，当前不会生成错题记录</p>
+                  <p className="study-panel-desc">
+                    在「考前速刷」答错或手动标记的题目会自动汇总到这里（保存在当前浏览器）
+                  </p>
                 </div>
-                <span className="study-badge">0 题</span>
+                <div className="study-panel-actions">
+                  <span className="study-badge study-badge-blue">
+                    共 {mistakeQuestions.length} 题
+                  </span>
+                  <a className="btn" href={href('/review')}>
+                    去速刷巩固
+                  </a>
+                  {mistakeQuestions.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setConfirmClearMistakes(true)}
+                    >
+                      清空错题本
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="study-empty-wrap">
-                <Empty
-                  title="当前还没有错题记录"
-                  detail="可以先在个人知识库里手动记下易错步骤。"
-                >
-                  <div className="study-actions-row">
-                    <a className="btn primary" href={href('/review')}>
-                      去刷题
-                    </a>
-                    <a className="btn" href={href('/vault', { tab: 'knowledge' })}>
-                      记一条笔记
-                    </a>
+              {confirmClearMistakes && (
+                <div className="study-confirm-bar study-confirm-danger">
+                  <span>确认清空全部 {mistakeQuestions.length} 条错题记录？</span>
+                  <div className="study-confirm-actions">
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setConfirmClearMistakes(false)}
+                    >
+                      取消
+                    </button>
+                    <button
+                      type="button"
+                      className="study-btn-danger"
+                      onClick={() => {
+                        clearMistakes()
+                        setConfirmClearMistakes(false)
+                        notify('已清空错题本')
+                      }}
+                    >
+                      确认清空
+                    </button>
                   </div>
-                </Empty>
-              </div>
+                </div>
+              )}
+
+              {mistakeQuestions.length === 0 ? (
+                <div className="study-empty-wrap">
+                  <Empty
+                    title="当前还没有错题记录"
+                    detail="去「考前速刷」答错的客观题，或主动点击「记入错题本」的题目都会保存在这里。"
+                  >
+                    <div className="study-actions-row">
+                      <a className="btn primary" href={href('/review')}>
+                        去互动速刷
+                      </a>
+                      <a className="btn" href={href('/vault', { tab: 'knowledge' })}>
+                        记一条笔记
+                      </a>
+                    </div>
+                  </Empty>
+                </div>
+              ) : (
+                <>
+                  {mistakeCourses.length > 1 ? (
+                    <div className="study-chip-row" role="group" aria-label="按课程筛选错题">
+                      <button
+                        type="button"
+                        className={`study-filter-chip${effectiveMistakeCourse === '' ? ' active' : ''}`}
+                        aria-pressed={effectiveMistakeCourse === ''}
+                        onClick={() => setMistakeCourseFilter('')}
+                      >
+                        全部课程
+                      </button>
+                      {mistakeCourses.map((c) => {
+                        const active = effectiveMistakeCourse === c.id
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            className={`study-filter-chip${active ? ' active' : ''}`}
+                            aria-pressed={active}
+                            onClick={() => setMistakeCourseFilter(c.id)}
+                          >
+                            {c.name}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : null}
+
+                  <div className="study-q-list">
+                    {filteredMistakes.map((q, idx) => {
+                      const cName = courseMap.get(q.courseId)
+                      const mat = materialMap.get(q.materialId)
+                      const inBasket = basketSet.has(q.id)
+                      const isRevealed = revealedSet.has(q.id)
+                      const isInSitePdf = Boolean(
+                        mat && (mat.url.startsWith('./files/papers/') || mat.url.startsWith('./files/study/')),
+                      )
+                      const sourceUrl = mat
+                        ? isInSitePdf
+                          ? href('/reader', {
+                              id: mat.id,
+                              page: q.page > 0 ? String(q.page) : undefined,
+                              split: mat.answerMaterialId ? '1' : undefined,
+                            })
+                          : `${mat.url}#page=${q.page || 1}`
+                        : ''
+
+                      return (
+                        <article key={q.id} className="study-q-item">
+                          <div className="study-q-top">
+                            <div className="study-q-meta">
+                              <span className="study-q-index">错题 {idx + 1}</span>
+                              {cName ? <span className="study-badge">{cName}</span> : null}
+                              {q.kind ? <span className="study-badge">{q.kind}</span> : null}
+                              <span className="study-badge study-badge-blue">{q.source}</span>
+                            </div>
+                          </div>
+
+                          <p className="study-q-stem">{q.stem}</p>
+
+                          {q.choices.length > 0 ? (
+                            <ol className="study-q-choices" type="A">
+                              {q.choices.map((choice, cIdx) => (
+                                <li key={`${q.id}-mc-${cIdx}`}>{choice}</li>
+                              ))}
+                            </ol>
+                          ) : null}
+
+                          <div className="study-q-foot">
+                            <div className="study-panel-actions">
+                              {q.answer || q.explanation ? (
+                                <button
+                                  type="button"
+                                  className={`study-inline-btn${isRevealed ? ' active' : ''}`}
+                                  aria-expanded={isRevealed}
+                                  onClick={() => handleToggleReveal(q.id)}
+                                >
+                                  {isRevealed ? (
+                                    <EyeOff size={14} aria-hidden="true" />
+                                  ) : (
+                                    <Eye size={14} aria-hidden="true" />
+                                  )}
+                                  <span>{isRevealed ? '收起答案' : '查看答案与解析'}</span>
+                                </button>
+                              ) : null}
+
+                              {mat && sourceUrl ? (
+                                <a
+                                  className="study-inline-btn"
+                                  href={sourceUrl}
+                                  {...(!isInSitePdf ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                                >
+                                  <FileText size={14} aria-hidden="true" />
+                                  <span>核对原卷{q.page > 0 ? `第${q.page}页` : ''}</span>
+                                </a>
+                              ) : null}
+                            </div>
+
+                            <div className="study-panel-actions">
+                              <button
+                                type="button"
+                                className="study-inline-btn is-mastered"
+                                onClick={() => {
+                                  removeMistake(q.id)
+                                  notify('已掌握，已从错题本移出')
+                                }}
+                              >
+                                <Check size={14} aria-hidden="true" />
+                                <span>已掌握（移出）</span>
+                              </button>
+                              <button
+                                type="button"
+                                className={`study-inline-btn${inBasket ? ' active' : ''}`}
+                                aria-pressed={inBasket}
+                                onClick={() => {
+                                  toggleBasket(q.id)
+                                  notify(inBasket ? '已移出选题篮' : '已加入选题篮')
+                                }}
+                              >
+                                {inBasket ? (
+                                  <Check size={14} aria-hidden="true" />
+                                ) : (
+                                  <Plus size={14} aria-hidden="true" />
+                                )}
+                                <span>{inBasket ? '已在选题篮' : '加入选题篮'}</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {isRevealed && <StudyAnswer question={q} />}
+                        </article>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
             </>
           ) : null}
 

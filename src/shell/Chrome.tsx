@@ -29,7 +29,7 @@ const PRIMARY_NAV: NavItem[] = [
   {
     label: '学习资料',
     to: '/library',
-    match: (path) => path === '/library',
+    match: (path) => path === '/library' || path === '/reader',
   },
   {
     label: '找题组卷',
@@ -56,22 +56,22 @@ const PRIMARY_NAV: NavItem[] = [
 const HELP_GUIDE_ITEMS = [
   {
     title: '学习资料',
-    desc: '按课程查找与筛选课件、讲义和原卷',
+    desc: '按课程查找真题、讲义与答案，支持站内 PDF 阅读与同屏对照',
     to: '/library',
   },
   {
     title: '找题组卷',
-    desc: '搜索预览题目、手动选题与设置组卷结构，暂未开放出卷',
+    desc: '按课程与考点筛题，支持快速成卷、作答与打印空白卷',
     to: '/practice',
   },
   {
     title: '考前速刷',
-    desc: '保存速刷偏好并按考点预览题目，暂未开放答题',
+    desc: '互动答题即时核对答案，错题自动记入学习库错题本',
     to: '/review',
   },
   {
     title: '学习库',
-    desc: '在本地管理收藏、文字笔记与资料投稿说明',
+    desc: '管理错题本、收藏与本地笔记，登录后可云端同步',
     to: '/vault',
   },
   {
@@ -540,11 +540,11 @@ export function Nav() {
 
             <div className="chr-drawer-foot">
               <a
-                href={href('/login')}
+                href={href(user ? '/me' : '/login')}
                 className="btn primary"
                 onClick={() => closeModal(false)}
               >
-                登录
+                {user ? user.nickname.slice(0, 8) : '登录'}
               </a>
               <a
                 href={href('/me')}
@@ -669,7 +669,7 @@ export function Nav() {
 
           <div className="chr-dialog-body">
             <p className="chr-help-intro">
-              可按课程查资料、搜题预览、设置组卷结构，并在本机管理收藏、选题与笔记。在线出卷、答题、登录、投稿、积分和 AI 暂未开放。
+              支持站内 PDF 阅读与原卷/答案同屏对照、考前速刷互动答题与错题本、快速成卷与打印，以及邮箱验证码登录与云端同步。在线投稿、积分和习课会 AI 暂未开放。
             </p>
 
             <div className="chr-help-list">

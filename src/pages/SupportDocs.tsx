@@ -77,8 +77,8 @@ const FAQ_ITEMS: FaqItem[] = [
     topic: 'practice',
     question: '考前速刷和刷考点怎么用？',
     answer:
-      '可以在刷题页保存每组题数和出题方式并预览题目，也能在刷考点页按考点浏览。在线答题和自动判分暂未开放。',
-    keywords: '刷题 速刷 设置 刷考点 考点 作答',
+      '刷题页支持选择课程、每组题数和顺序/随机方式进行互动答题；客观题选中即可判对错并自动记录错题，主观题可自评“已掌握”或“记入错题本”。也可在刷考点页按考点浏览。',
+    keywords: '刷题 速刷 设置 刷考点 考点 作答 错题',
     links: [
       { label: '开始刷题', to: '/review' },
       { label: '去刷考点', to: '/knowledge' },
@@ -89,8 +89,8 @@ const FAQ_ITEMS: FaqItem[] = [
     topic: 'vault',
     question: '学习库里哪些内容会保存在本地？',
     answer:
-      '收藏的题目、选题篮、个人知识库的文字笔记和未保存草稿都保存在当前浏览器本地。换设备或换浏览器不会自动同步，清理站点数据后会清空。错题本与学习档案暂未开放自动统计。',
-    keywords: '学习库 错题本 收藏 个人知识库 学习档案 本地 浏览器 保存 草稿',
+      '错题本、收藏的题目、选题篮、个人知识库的文字笔记、最近看过与已刷完标记会保存在当前浏览器本地。登录习课会账号后，收藏、选题与笔记可自动同步到云端。',
+    keywords: '学习库 错题本 收藏 个人知识库 学习档案 本地 浏览器 保存 草稿 同步',
     links: [
       { label: '打开学习库', to: '/vault' },
       { label: '查看我的收藏', to: '/vault', params: { tab: 'favorites' } },
@@ -121,10 +121,10 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-unopened',
     topic: 'scope',
-    question: '为什么登录、积分和学习助手显示未开放？',
+    question: '哪些功能已经开放，哪些还在筹备中？',
     answer:
-      '账号登录、注册、积分、投稿、习课会 AI 和外部 AI 工具连接均未开放，不会收集密码，也不会生成积分或额度。如需减弱动效，可在账号设置页开启减少动画。',
-    keywords: '登录 注册 积分 权益 AI 助手 连接 减少动画 未开放',
+      '目前已开放资料检索与站内 PDF 同屏对照阅读、考前速刷互动答题与错题本、快速成卷与打印空白卷，以及邮箱验证码登录与学习记录云同步。在线投稿、积分、习课会 AI 和外部 AI 工具连接仍在筹备中。',
+    keywords: '登录 注册 积分 权益 AI 助手 连接 减少动画 未开放 同步',
     links: [
       { label: '去账号设置', to: '/me' },
       { label: '查看学习助手说明', to: '/agent' },
@@ -203,13 +203,13 @@ export function SupportHelp() {
               <span className="sup-quick-desc">按课程或关键词搜题、预览与收藏</span>
             </a>
 
-            <a className="sup-quick-item" href={href('/compose')}>
+            <a className="sup-quick-item" href={href('/compose', { mode: 'quick' })}>
               <div className="sup-quick-top">
                 <Layers size={17} aria-hidden="true" />
                 <ArrowRight size={14} aria-hidden="true" />
               </div>
-              <span className="sup-quick-title">智能组卷</span>
-              <span className="sup-quick-desc">设置组卷结构与手动选题，暂未开放出卷</span>
+              <span className="sup-quick-title">快速成卷</span>
+              <span className="sup-quick-desc">按课程随机抽题或用已选题组卷并打印</span>
             </a>
 
             <a className="sup-quick-item" href={href('/review')}>
@@ -217,8 +217,8 @@ export function SupportHelp() {
                 <Clock size={17} aria-hidden="true" />
                 <ArrowRight size={14} aria-hidden="true" />
               </div>
-              <span className="sup-quick-title">速刷与考点</span>
-              <span className="sup-quick-desc">保存速刷设置与预览题目，暂未开放答题</span>
+              <span className="sup-quick-title">速刷与错题</span>
+              <span className="sup-quick-desc">互动答题即时判对错，错题自动记入错题本</span>
             </a>
 
             <a className="sup-quick-item" href={href('/vault')}>
@@ -255,7 +255,7 @@ export function SupportHelp() {
             <div className="sup-side-group">
               <span className="sup-side-title">功能范围</span>
               <p className="sup-meta">
-                在线出卷、答题、登录、投稿、积分、AI 与在线收件暂未开放。
+                资料阅读、互动速刷、错题本、快速成卷、登录与云同步已开放；在线投稿、积分与 AI 暂未开放。
               </p>
               <a className="sup-inline-link" href={href('/contact')}>
                 <span>准备反馈内容</span>

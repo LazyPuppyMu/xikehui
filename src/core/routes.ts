@@ -1,6 +1,6 @@
 /** Offline and HTTP builds share exactly the same deep links. */
 export const routeTitles = {
-  '/': '校园复习资料站', '/library': '学习资料', '/practice': '找题组卷', '/compose': '智能组卷',
+  '/': '校园复习资料站', '/library': '学习资料', '/reader': '资料阅读', '/practice': '找题组卷', '/compose': '智能组卷',
   '/review': '考前速刷', '/knowledge': '刷考点', '/courses': '精选网课', '/vault': '学习库',
   '/agent': '习课会 AI', '/connect/mcp': 'AI 工具连接', '/connect/mcp/manage': '授权管理',
   '/me': '账号设置', '/login': '登录', '/register': '注册', '/reset': '重置密码',

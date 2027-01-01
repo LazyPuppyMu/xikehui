@@ -1240,3 +1240,81 @@
     transition: none;
   }
 }
+
+/* SWUST-05: Interactive review choices & mistake book states */
+.study-choice-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.study-choice-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.study-choice-btn:hover {
+  border-color: #9ec0e2;
+  background: #f6faff;
+}
+.study-choice-btn.is-picked {
+  border-color: var(--blue);
+  background: #eef5fc;
+}
+.study-choice-btn.is-right {
+  border-color: #2f5e4e;
+  background: #edf6f2;
+  color: #1f4437;
+}
+.study-choice-btn.is-wrong {
+  border-color: #b53d47;
+  background: #fff2f3;
+  color: #8c2630;
+}
+.study-choice-letter {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.study-choice-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.study-badge-mistake {
+  border-color: #e4b5ba;
+  background: #fff2f3;
+  color: #9e2d38;
+}
+.study-inline-btn.is-mastered {
+  border-color: #2f5e4e;
+  background: #edf6f2;
+  color: #21463a;
+}
+.study-inline-btn.is-mistake-active {
+  border-color: #c96a73;
+  background: #fff2f3;
+  color: #9e2d38;
+}
+.study-progress-bar strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}

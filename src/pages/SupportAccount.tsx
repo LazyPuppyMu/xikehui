@@ -266,12 +266,12 @@ export function SupportAuth({ path }: { path: AuthPath }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      const data = (await res.json().catch(() => ({}))) as { user?: AuthUser; sessionToken?: string; pdfPass?: string; error?: string }
+      const data = (await res.json().catch(() => ({}))) as { user?: AuthUser; error?: string }
       if (!res.ok || !data.user) {
         setError(data.error || '操作失败，请稍后重试')
         return
       }
-      setUser(data.user, { sessionToken: data.sessionToken, pdfPass: data.pdfPass })
+      setUser(data.user)
       notify(path === '/register' ? '注册成功，已自动登录并开启云同步' : path === '/reset' ? '密码已重置并登录' : '登录成功，已解锁全部真题并同步学习记录')
       go(needAuth ? '/library' : '/me')
     } catch {
